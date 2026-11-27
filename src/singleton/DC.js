@@ -218,7 +218,9 @@ class DC {
      * @returns {Promise<Collection<string, GuildBasedChannel>>}
      */
     static async channelsByGuild(guild) {
-        return await guild.channels.fetch();
+        const channels = await guild.channels.fetch();
+        // fetch() may contain null entries for channels the client can't resolve
+        return channels.filter(channel => channel !== null);
     }
 
     /**
@@ -280,7 +282,7 @@ class DC {
      * @returns {boolean}
      */
     static isTextChannel(channel) {
-        return channel.type === ChannelType.GuildText;
+        return channel?.type === ChannelType.GuildText;
     }
 
     /**
@@ -289,7 +291,7 @@ class DC {
      * @returns {boolean}
      */
     static isVoiceChannel(channel) {
-        return channel.type === ChannelType.GuildVoice;
+        return channel?.type === ChannelType.GuildVoice;
     }
 
     /**
