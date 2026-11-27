@@ -93,7 +93,7 @@ const handleToggle = async (client, userId) => {
 const start = async (client) => {
     const guild = await DC.guildById(config.server.id, client);
     if (guild) {
-        const allChannels = await guild.channels.fetch();
+        const allChannels = await DC.channelsByGuild(guild);
 
         allChannels.forEach(channel => {
             if (channel.type === ChannelType.GuildVoice) {
