@@ -1,94 +1,25 @@
+const { githubRequest, mapLimited, listOrgRepos, GitHubRateLimitError } = require('./github-api');
 const TempEntryDB = require('../mongo/TempEntryDB');
 const Constants = require('../../data/constants');
 const config = require('./../../config.json');
 
-const API_URL = 'https://api.github.com';
-const REQUEST_TIMEOUT_MS = 20_000;
 const CACHE_HOURS = 6;
 const PENDING_RETRIES = 4;
 const PENDING_WAIT_MS = 5_000;
-const PARALLEL_REQUESTS = 5;
 const CACHE_IDENTIFIER = 'githubYearStatsV2';
 
 const gitRankUsers = config.modules.gitRank.users;
 const memoryCache = new Map();
 const runningRequests = new Map();
 
-class GitHubRateLimitError extends Error {
-    constructor(resetAt) {
-        super(`GitHub API rate limit reached, resets ${new Date(resetAt).toLocaleTimeString()}`);
-        this.resetAt = resetAt;
-    }
-}
-
 const isBotAccount = (login) => !login
     || gitRankUsers.blackList.includes(login)
     || login.endsWith(gitRankUsers.blackListTag);
-
-const githubHeaders = () => {
-    const headers = {
-        'Accept': 'application/vnd.github+json',
-        'User-Agent': 'code0-discord-bot',
-        'X-GitHub-Api-Version': '2022-11-28'
-    };
-    if (process.env.GITHUB_TOKEN) {
-        headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-    }
-    return headers;
-};
-
-const githubRequest = async (path) => {
-    const res = await fetch(`${API_URL}${path}`, {
-        headers: githubHeaders(),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    });
-
-    if ((res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0') {
-        throw new GitHubRateLimitError(Number(res.headers.get('x-ratelimit-reset')) * 1000);
-    }
-
-    if (res.status === 202 || res.status === 204) {
-        return { status: res.status, body: null, headers: res.headers };
-    }
-
-    if (!res.ok) {
-        throw new Error(`GitHub API ${path} answered ${res.status}`);
-    }
-
-    return { status: res.status, body: await res.json(), headers: res.headers };
-};
-
-const mapLimited = async (items, limit, task) => {
-    const results = new Array(items.length);
-    let index = 0;
-
-    const worker = async () => {
-        while (index < items.length) {
-            const current = index++;
-            results[current] = await task(items[current]);
-        }
-    };
-
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-    return results;
-};
 
 const yearRange = (year) => ({
     start: Date.UTC(year, 0, 1),
     end: Date.UTC(year + 1, 0, 1)
 });
-
-const listOrgRepos = async (org) => {
-    const repos = [];
-
-    for (let page = 1; page <= 10; page++) {
-        const { body } = await githubRequest(`/orgs/${org}/repos?type=public&per_page=100&page=${page}`);
-        repos.push(...body);
-        if (body.length < 100) break;
-    }
-
-    return repos.filter(repo => !repo.fork);
-};
 
 const fetchContributorStats = async (org, repos) => {
     const stats = new Map();
@@ -99,7 +30,7 @@ const fetchContributorStats = async (org, repos) => {
             await new Promise(resolve => setTimeout(resolve, PENDING_WAIT_MS));
         }
 
-        const results = await mapLimited(pending, PARALLEL_REQUESTS, async (name) => {
+        const results = await mapLimited(pending, Constants.GIT.API.PARALLEL_REQUESTS, async (name) => {
             const { status, body } = await githubRequest(`/repos/${org}/${name}/stats/contributors`);
             return { name, status, body };
         });
