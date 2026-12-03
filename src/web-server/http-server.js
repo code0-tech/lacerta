@@ -1,30 +1,50 @@
 const Constants = require('./../../data/constants');
 const httpConfig = require('./../../http-config.json');
 const http = require('http');
-const path = require('path');
-const url = require('url');
-const fs = require('fs');
+
+const oauthProviders = {
+    github: require('./oauth-callback/github')
+};
+
+const sendText = (res, status, text) => {
+    if (res.headersSent) return;
+    res.writeHead(status, { 'Content-Type': 'text/plain' });
+    res.end(text);
+};
 
 module.exports.setup = (client) => {
-    const server = http.createServer((req, res) => {
-        const parsedUrl = url.parse(req.url, true);
-
-        if (parsedUrl.pathname.startsWith(httpConfig.oauth.basepath)) {
-            const provider = parsedUrl.pathname.replace(httpConfig.oauth.basepath, '');
-
-            const callbackHandlerPath = path.join(__dirname, 'oauth-callback', `${provider}.js`);
-
-            if (fs.existsSync(callbackHandlerPath)) {
-                const callbackHandler = require(callbackHandlerPath);
-                callbackHandler(req, res, client);
-            } else {
-                res.writeHead(404, { 'Content-Type': 'text/plain' });
-                res.end(`Callback handler for ${provider} not found.`);
+    const server = http.createServer(async (req, res) => {
+        try {
+            if (req.method !== 'GET') {
+                sendText(res, 405, 'Method Not Allowed');
+                return;
             }
-        } else {
-            res.writeHead(404, { 'Content-Type': 'text/plain' });
-            res.end('Not Found');
+
+            const requestUrl = new URL(req.url, 'http://localhost');
+            const basePath = httpConfig.oauth.basepath;
+
+            if (!requestUrl.pathname.startsWith(basePath)) {
+                sendText(res, 404, 'Not Found');
+                return;
+            }
+
+            const provider = requestUrl.pathname.slice(basePath.length);
+            const handler = Object.hasOwn(oauthProviders, provider) ? oauthProviders[provider] : null;
+
+            if (!handler) {
+                sendText(res, 404, 'Not Found');
+                return;
+            }
+
+            await handler(req, res, client, requestUrl);
+        } catch (err) {
+            console.log(`[HTTPServer::Request] Error handling ${req.url}: ${err?.message}`, Constants.CONSOLE.ERROR);
+            sendText(res, 500, 'Internal Server Error');
         }
+    });
+
+    server.on('error', (err) => {
+        console.log(`[HTTPServer::Server] Server error: ${err?.message}`, Constants.CONSOLE.ERROR);
     });
 
     server.listen(httpConfig.port, () => {
