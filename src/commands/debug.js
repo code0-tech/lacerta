@@ -8,6 +8,7 @@ const { Mongo, ENUMS } = require('../models/Mongo');
 const DcButtons = require("../singleton/DcButtons");
 const config = require('./../../config.json');
 const DC = require('./../singleton/DC');
+const { buildYearReview, postYearReview } = require('../dc-guild/year-review');
 
 const MongoDb = new Mongo();
 
@@ -31,12 +32,74 @@ const data = new SlashCommandBuilder()
                 { name: '[Client] => Display current session time', value: 'clientSessionTime' },
                 { name: '[MongoDB] => Compare MongoDb users with Discord Members', value: 'mongoLeftUsers' },
                 { name: '[MongoDB] => Create todays githubcommits Chart', value: 'chartFromGithubTotalCommits' },
-                { name: '[DC.Server] => Show Bots roles/channels config', value: 'pingAllDiscordServerConfigs' }
+                { name: '[DC.Server] => Show Bots roles/channels config', value: 'pingAllDiscordServerConfigs' },
+                { name: '[YearReview] => Preview year review (only you)', value: 'yearReviewPreview' },
+                { name: '[YearReview] => Post year review to the channel now', value: 'yearReviewPost' }
             ))
+    .addIntegerOption(option =>
+        option.setName('year')
+            .setDescription('Year for the year review actions (default: current year, in January last year).')
+            .setDescriptionLocalizations({
+                de: 'Jahr für die Jahresrückblick Aktionen (Standard: aktuelles Jahr, im Januar letztes Jahr).',
+            })
+            .setMinValue(2023)
+            .setMaxValue(2100)
+            .setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
 
 
+const reviewYear = (interaction) => {
+    const now = new Date();
+    return interaction.options.getInteger('year') ?? (now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear());
+};
+
 const debugs = {
+    async yearReviewPreview(interaction, client) {
+        const year = reviewYear(interaction);
+
+        await new Embed()
+            .setTitle(`⏳ Building CodeZero Rewind ${year}...`)
+            .setDescription('Collecting Discord stats and asking GitHub, this can take up to a minute.')
+            .setColor(COLOR.IN_PROGRESS)
+            .interactionResponse(interaction);
+
+        try {
+            const review = await buildYearReview(client, year, { refresh: true });
+            await interaction.editReply({ embeds: review.embeds, files: review.files });
+        } catch (err) {
+            await new Embed()
+                .setTitle('Year review failed')
+                .setDescription(`\`${err?.message}\``)
+                .setColor(COLOR.DANGER)
+                .interactionResponse(interaction);
+        }
+    },
+
+    async yearReviewPost(interaction, client) {
+        const year = reviewYear(interaction);
+
+        await new Embed()
+            .setTitle(`⏳ Posting CodeZero Rewind ${year}...`)
+            .setDescription('Building the review and sending it to the year review channel.')
+            .setColor(COLOR.IN_PROGRESS)
+            .interactionResponse(interaction);
+
+        try {
+            const { channel, message, githubFailed } = await postYearReview(client, year);
+            await new Embed()
+                .setTitle(`Posted CodeZero Rewind ${year}`)
+                .setDescription(`Sent to ${DC.mentionChannel(channel.id)}: ${message.url}${githubFailed ? '\n\n⚠️ GitHub data could not be loaded, the GitHub part shows an error.' : ''}`)
+                .setColor(githubFailed ? COLOR.WARNING : COLOR.SUCCESS)
+                .interactionResponse(interaction);
+        } catch (err) {
+            await new Embed()
+                .setTitle('Posting the year review failed')
+                .setDescription(`\`${err?.message}\``)
+                .setColor(COLOR.DANGER)
+                .interactionResponse(interaction);
+        }
+    },
+
     async mongoLeftUsers(interaction, client, guild, member, Lang) {
         await new Embed()
             .setColor(COLOR.INFO)
