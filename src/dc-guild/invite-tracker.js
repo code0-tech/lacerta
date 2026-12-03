@@ -8,11 +8,8 @@ const giftConfig = config.modules.invites.actions.gift;
 
 const RECENTLY_DELETED_TTL_MS = 30_000;
 
-/** guildId => Collection<code, { uses, maxUses, inviterId }> */
 const inviteCache = new Collection();
-/** guildId => Collection<code, { uses, maxUses, inviterId, deletedAt }> */
 const recentlyDeleted = new Collection();
-/** guildId => Promise (serializes join handling per guild) */
 const guildQueues = new Map();
 
 const toCacheEntry = (invite) => ({
