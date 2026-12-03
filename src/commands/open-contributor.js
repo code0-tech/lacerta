@@ -69,7 +69,12 @@ const execute = async (dcInteraction) => {
     const resolvedAwait = await AsyncManager.awaitAsyncAction(awaitCodeId, dcCommands.opencontributor.authTimeout, data.reference, true);
 
     if (!resolvedAwait) {
-        failedMessage(interaction, client, member, Lang, resolvedAwait === false ? 'error-timeout' : 'error-similar-inquiry');
+        failedMessage(interaction, client, member, Lang, resolvedAwait === false ? 'errors.timeout' : 'errors.similarInquiry');
+        return;
+    }
+
+    if (resolvedAwait.error) {
+        failedMessage(interaction, client, member, Lang, 'errors.githubFailed');
         return;
     }
 
@@ -96,7 +101,7 @@ const execute = async (dcInteraction) => {
 
     if (github.totalCommitContributions >= dcCommands.opencontributor.commits && github.totalPullRequests >= dcCommands.opencontributor.pr) {
         messageType = 'results.complete';
-        DC.memberAddRoleId(member, dcServerRoles.opencontributor);
+        await DC.memberAddRoleId(member, dcServerRoles.opencontributor);
     } else {
         messageType = 'results.missingPullOrCommits';
     }
@@ -104,7 +109,7 @@ const execute = async (dcInteraction) => {
     await new Embed()
         .setColor(COLOR.INFO)
         .addLangContext(Lang.embed(messageType, {
-            tablestring: table.build(),
+            tablestring: table ? table.build() : '',
             yourpr: github.totalPullRequests,
             neededpr: dcCommands.opencontributor.pr,
 
