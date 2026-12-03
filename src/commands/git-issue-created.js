@@ -33,7 +33,7 @@ const execute = async (dcInteraction) => {
 
     new Embed()
         .setColor(COLOR.INFO)
-        .addLangContext(Lang.embed('user-info-embed'))
+        .addLangContext(Lang.embed('user-info-embed', { link: link }))
         .interactionResponse(interaction);
 };
 

@@ -107,6 +107,7 @@
             "results": {
                 "__type__": "collection",
                 "complete": {
+                    "__type__": "discordEmbed",
                     "title": "Github Results",
                     "description": "Account: `{githubname}`\n\n{pbpr}\nYou got {yourpr} of {neededpr} pull requests.\n\n{pbcm}\nYou got {yourcommits} of {neededcommits} commits.\n\n{tablestring}\n\nWe have added you to our Open Contributor",
                     "__variables__": {
@@ -278,8 +279,8 @@
             "__type__": "collection",
             "info-embed": {
                 "__type__": "discordEmbed",
-                "title": "✅ Message sent!",
-                "description": "",
+                "title": "Issue created",
+                "description": "You can find the created issue here:\n{link}",
                 "__variables__": {
                     "link": {
                         "description": "Contains the Link to the Github issue",
@@ -289,8 +290,14 @@
             },
             "user-info-embed": {
                 "__type__": "discordEmbed",
-                "title": "New Title",
-                "description": "New Description"
+                "title": "Message sent",
+                "description": "The link {link} was sent into the chat",
+                "__variables__": {
+                    "link": {
+                        "description": "Auto-detected variable",
+                        "mock": "https://github.com"
+                    }
+                }
             }
         },
         "git": {
@@ -579,26 +586,6 @@
                     "removedId": {
                         "description": "Auto-detected variable",
                         "mock": "[removedId]"
-                    },
-                    "upsince": {
-                        "description": "Auto-detected variable",
-                        "mock": "[upsince]"
-                    },
-                    "days": {
-                        "description": "Auto-detected variable",
-                        "mock": "[days]"
-                    },
-                    "hours": {
-                        "description": "Auto-detected variable",
-                        "mock": "[hours]"
-                    },
-                    "minutes": {
-                        "description": "Auto-detected variable",
-                        "mock": "[minutes]"
-                    },
-                    "seconds": {
-                        "description": "Auto-detected variable",
-                        "mock": "[seconds]"
                     }
                 }
             },
