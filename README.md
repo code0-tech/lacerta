@@ -29,7 +29,7 @@ CodeZero is a Discord bot developed in JavaScript, utilizing the discord.js clie
 
 - **GitHub OAuth App:** Required for `/open-contributor`. The Authorization callback URL must match `oauth.github` in `./http-config.json`.
 
-- **GitHub Token:** Recommended for the Year Review GitHub stats. A fine-grained token with **Public repositories (read-only)** access and no extra permissions is enough. Without it the GitHub API only allows 60 requests per hour.
+- **GitHub Token:** Recommended for the Year Review GitHub stats and required for the GitHub status message (`modules.githubStatus` in `./config.json`), which keeps one message in a channel updated with open issues, open PRs, running pipelines and workflows failing on the default branch. Only public repositories are shown unless `includePrivateRepos` is `true`; private repositories also need the token to have Issues, Pull requests and Actions read access. A fine-grained token with **Public repositories (read-only)** access and no extra permissions is enough. Without it the GitHub API only allows 60 requests per hour.
 
 ### Setup:
 
@@ -54,7 +54,7 @@ All variables are listed with explanations in `./example.env`.
 | `CRYPTO_KEY` | Yes | Encrypting the GitHub OAuth state |
 | `GITHUB_CLIENT_ID` | For `/open-contributor` | GitHub OAuth app |
 | `GITHUB_CLIENT_SECRET` | For `/open-contributor` | GitHub OAuth app |
-| `GITHUB_TOKEN` | Recommended | Year Review GitHub stats |
+| `GITHUB_TOKEN` | Recommended | Year Review GitHub stats, required for the GitHub status message |
 | `MXI_AI_TOKEN` | No | AI translation in the language editor |
 | `MXI_AI_URL` | No | AI endpoint for the language editor (has a default) |
 | `MXI_AI_MODEL` | No | AI model for the language editor (has a default) |
