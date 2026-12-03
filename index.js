@@ -43,6 +43,7 @@ const start = async (args = {}) => {
     require('./src/dc-client/load-languages').load(client);
     require('./src/dc-client/language-file-check');
     await require('./src/start-up/mongo-setup').connect();
+    await require('./src/start-up/mongodb-check').run();
 
     if (args.withPuppeteer) require('./src/start-up/start-puppeteer');
 
@@ -53,8 +54,6 @@ const start = async (args = {}) => {
         require('./src/dc-guild/fetch-channels').fetch(client);
 
         require('./src/interactions/load-interactions').load(client);
-
-        require('./src/start-up/mongodb-check');
 
         require('./src/dc-client/client-status').start(client);
 
