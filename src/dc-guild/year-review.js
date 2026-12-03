@@ -1,14 +1,14 @@
 const { LanguageHelper } = require("../interactions/language-helper");
-const { Embed, COLOR } = require('./../models/Embed');
+const { getYearStats } = require('../utils/github-year-stats');
 const DiscordSimpleTable = require('discord-simpletable');
+const { Embed, COLOR } = require('./../models/Embed');
 const { humanizeNumber } = require('../utils/helper');
 const { Mongo, ENUMS } = require('../models/Mongo');
-const Constants = require('../../data/constants');
-const Chart = require('../models/Chart');
-const { getYearStats } = require('../utils/github-year-stats');
 const TempEntryDB = require('../mongo/TempEntryDB');
+const Constants = require('../../data/constants');
 const config = require('./../../config.json');
 const schedule = require('node-schedule');
+const Chart = require('../models/Chart');
 const DC = require('./../singleton/DC');
 
 const MongoDb = new Mongo();
