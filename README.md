@@ -8,9 +8,9 @@ CodeZero is a Discord bot developed in JavaScript, utilizing the discord.js clie
 
 ### Requirements:
 
-- HTTP Port: Required for GitHub OAuth, configured via `http-config.port` in `./http-config.json`.
+- **Node.js 22** (tested, at least 18 is needed for the built-in `fetch`).
 
-- **MongoDB:** Used for storing user and bot-related data, including:
+- **MongoDB 5.0 or newer:** The bot uses the MongoDB Stable API. Indexes (including the TTL index for Temp Entries) are created automatically on startup. Used for storing user and bot-related data, including:
   - XP statistics
   - Message count statistics
   - Command usage data
@@ -20,6 +20,46 @@ CodeZero is a Discord bot developed in JavaScript, utilizing the discord.js clie
   - Slowed Channels
   - Git Commits
   - Logs
+
+- **Discord Bot Application:**
+  - Privileged Gateway Intents enabled in the Developer Portal: **Server Members Intent** and **Message Content Intent**.
+  - Bot permissions on the server: Manage Server (invite tracking), Manage Roles (rank and gift roles), Manage Channels (auto slowmode), View Channels, Send Messages, Embed Links, Attach Files, Add Reactions, Read Message History, Create Private Threads (application threads).
+
+- **HTTP Port:** Required for the GitHub OAuth callback, configured via `port` in `./http-config.json` (default `7581`). Only needed for `/open-contributor`.
+
+- **GitHub OAuth App:** Required for `/open-contributor`. The Authorization callback URL must match `oauth.github` in `./http-config.json`.
+
+- **GitHub Token:** Recommended for the Year Review GitHub stats. A fine-grained token with **Public repositories (read-only)** access and no extra permissions is enough. Without it the GitHub API only allows 60 requests per hour.
+
+### Setup:
+
+1. `npm install`
+2. Copy `./example.env` to `.env` (development) or `server.env` (production) and fill in the values.
+3. Adjust the server, channel and role IDs in `./config.json`.
+4. `npm run update` to register the slash commands for `GUILD_ID`.
+5. `npm start`
+
+The bot loads `.env` when a file named `.dev` exists in the project root, otherwise `server.env`. In development mode logs are not written to MongoDB.
+
+### Environment Variables:
+
+All variables are listed with explanations in `./example.env`.
+
+| Variable | Required | Used for |
+| --- | --- | --- |
+| `TOKEN` | Yes | Discord bot login |
+| `CLIENT_ID` | Yes | Registering slash commands (`npm run update`) |
+| `GUILD_ID` | Yes | Server for slash commands, interactions and voice stats |
+| `MONGO_URL` | Yes | MongoDB connection |
+| `CRYPTO_KEY` | Yes | Encrypting the GitHub OAuth state |
+| `GITHUB_CLIENT_ID` | For `/open-contributor` | GitHub OAuth app |
+| `GITHUB_CLIENT_SECRET` | For `/open-contributor` | GitHub OAuth app |
+| `GITHUB_TOKEN` | Recommended | Year Review GitHub stats |
+| `MXI_AI_TOKEN` | No | AI translation in the language editor |
+| `MXI_AI_URL` | No | AI endpoint for the language editor (has a default) |
+| `MXI_AI_MODEL` | No | AI model for the language editor (has a default) |
+| `EDITOR_HOST` / `EDITOR_PORT` | No | Language editor address (default `127.0.0.1:3000`) |
+| `OLLAMA_URL` | No | Currently unused |
 #
 
 ## Main Interactions
@@ -34,7 +74,7 @@ CodeZero is a Discord bot developed in JavaScript, utilizing the discord.js clie
 | 6   | `CodeZero Application Channel Threads`       | Finished     |      None |
 | 7   | `/stats` or `/stats @user` + uptodate15      | Finished     |      None |
 | 8   | `/logs show` or `/logs list`                 | Finished     |      None |
-| 9   | `/debug` for debugging                       | Finished     |      None |
+| 9   | `/debug` for debugging + Year Review         | Finished     |      None |
 | 10  | `/git` charts / tables for Git activity      | Finished     |      None |
 | 11  | `/mydata` return your current MongoDb entry  | Finished     |      None |
 | 12  | `/settings` change discord server settings   | Missing Func.|      None |
@@ -50,6 +90,62 @@ CodeZero is a Discord bot developed in JavaScript, utilizing the discord.js clie
 | 5   | Git rank + Chart everyday                    | Finished     |      None |
 | 6   | Invite Tracker                               | Finished     |      None |
 | 7   | Global Voice and Message count per channel   | Finished     |      None |
+| 8   | Year Review (CodeZero Rewind) at New Year    | Finished     |      None |
+
+## Year Review (CodeZero Rewind)
+
+Every New Year the bot posts a review of the past year into a configured channel.
+
+The message contains 4 embeds:
+
+| Embed | Content | Data source |
+| --- | --- | --- |
+| 🎉 Thank you | Member count, members who joined this year, server creation date | Discord |
+| 💬 Discord in numbers | Total messages and voice time, top text and voice channels | MongoDB (`channels`) |
+| 🏆 Community highlights | Top 3 members by messages, voice time, XP and invites | MongoDB (`users`) |
+| 🛠️ GitHub | Commits, contributors, repositories, merged / opened PRs, issues, lines changed, stars, new repositories, top contributors and repositories, busiest month + monthly commit chart | GitHub API (`code0-tech`) |
+
+Notes:
+
+- Discord stats are counted since tracking started, GitHub stats are for the selected year only.
+- GitHub stats come from the GitHub API, not from the bot's webhook log, so they stay correct even if the bot was offline.
+- GitHub commit stats only include the default branch of every public, non-fork repository. Bot accounts from `modules.gitRank.users` are excluded.
+- If the GitHub API fails, the GitHub embed shows an error instead of wrong data.
+- Members who left, bots and users with the `removedData` flag are not shown in the highlights.
+- The texts are in the language files under `year-review` and can be edited in the language editor.
+
+### Schedule
+
+- Runs at `00:05` on January 1st (Europe/Berlin) and posts the review of the year that just ended.
+- If the bot was offline at New Year, it posts during the first 7 days of January after starting.
+- A year is only posted once, this is saved as Temp Entry `yearReviewPosted`.
+
+Configured in `./config.json`:
+
+```json
+"yearReview": {
+    "enabled": true,
+    "channelName": "test",           // key of "server.channels"
+    "schedule": "5 0 1 1 *",         // cron
+    "timezone": "Europe/Berlin",
+    "catchUpDays": 7
+}
+```
+
+### Manual execution
+
+Via `/debug`:
+
+- `[YearReview] => Preview year review (only you)` - shows the review only to you, with fresh GitHub data.
+- `[YearReview] => Post year review to the channel now` - posts it into the configured channel. This also counts as posted for that year.
+
+Both accept the optional `year` option. Default is the current year, in January the last year.
+
+### Caching
+
+GitHub stats are cached for 6 hours as Temp Entry `githubYearStatsV2` (identifier addition = year). The first fetch takes up to a minute, because GitHub computes the repository stats in the background.
+
+Code: `./src/dc-guild/year-review.js` and `./src/utils/github-year-stats.js`
 
 ## Language
 
@@ -143,7 +239,7 @@ The MongoDb tables are defined in ./src/models/Mongo.js
 This repository mirrors the live bot but excludes sensitive or unnecessary files:
 
 - `node_modules/` – Not included (use npm install to generate).
-- `server.env / .env` – Contains private configuration and tokens.
+- `server.env / .env` – Contains private configuration and tokens, use `example.env` as template.
 - `unused-temp.js` – Unused code snippets, kept for reference.
 - `a-workon/` – Work-in-progress features.
 - `.gitignore` – Specifies ignored files.
