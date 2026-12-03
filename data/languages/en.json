@@ -574,7 +574,7 @@
             "mongo-removed-user": {
                 "__type__": "discordEmbed",
                 "title": "Removed {removedId}.",
-                "description": "Up Since: {upsince}\n\n`{days}` days, `{hours}` hours, `{minutes}` minutes, `{seconds}` seconds.",
+                "description": "Click reload to check the current status.",
                 "__variables__": {
                     "removedId": {
                         "description": "Auto-detected variable",
