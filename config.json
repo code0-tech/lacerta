@@ -173,7 +173,7 @@
         },
         "eventPreReminder": [
             {
-                "title": "Test",
+                "title": "test",
                 "reminderBeforeInMinutes": [
                     1,
                     2,
