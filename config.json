@@ -14,7 +14,8 @@
             "application": "1242116368170745857",
             "rankupdates": "1255923654664126464",
             "gitranks": "1262813262660108348",
-            "test": "1450132793307824260"
+            "test": "1450132793307824260",
+            "gitstats": "1578132360497463296"
         },
         "languageRoles": {
             "1225861340686450799": "de",
@@ -53,7 +54,15 @@
                     "status": "online"
                 },
                 {
-                    "name": "removing errors",
+                    "name": "getting my update!",
+                    "status": "online"
+                },
+                {
+                    "name": "finding bugs",
+                    "status": "online"
+                },
+                {
+                    "name": "adding new features",
                     "status": "online"
                 }
             ],
@@ -164,7 +173,7 @@
         },
         "eventPreReminder": [
             {
-                "title": "Test",
+                "title": "test",
                 "reminderBeforeInMinutes": [
                     1,
                     2,
@@ -327,6 +336,20 @@
             "schedule": "5 0 1 1 *",
             "timezone": "Europe/Berlin",
             "catchUpDays": 7
+        },
+        "githubStatus": {
+            "enabled": true,
+            "channelName": "gitstats",
+            "intervalMinutes": 15,
+            "includePrivateRepos": false,
+            "maxRuns": 10,
+            "runsPerRepo": 20,
+            "maxRepoNameLength": 22,
+            "refreshCooldownSeconds": 20,
+            "ignoredAuthors": [
+                "renovate[bot]"
+            ],
+            "ignoredWorkflows": []
         }
     }
 }

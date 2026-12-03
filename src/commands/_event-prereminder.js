@@ -1,4 +1,5 @@
 const { ButtonBuilder, ButtonStyle, ActionRowBuilder } = require("discord.js");
+const { attendanceDescription } = require('../dc-guild/event-prereminder');
 const { LanguageHelper } = require("../interactions/language-helper");
 const { Embed, COLOR } = require('../models/Embed');
 const TempEntryDB = require("../mongo/TempEntryDB");
@@ -52,34 +53,11 @@ const executeComponent = async (dcInteraction) => {
     tempEntry.setData(data);
     await tempEntry.save();
 
-    const acceptedMentions = data.acceptedInvite.length > 0
-        ? data.acceptedInvite.map(id => `<@${id}>`).join(', ')
-        : Lang.string('texts.none');
-
-    const acceptedMentionsButComeLater = data.acceptedInviteButComeLater.length > 0
-        ? data.acceptedInviteButComeLater.map(id => `<@${id}>`).join(', ')
-        : Lang.string('texts.none');
-
-    const declinedMentions = data.unAcceptedInvite.length > 0
-        ? data.unAcceptedInvite.map(id => `<@${id}>`).join(', ')
-        : Lang.string('texts.none');
-
-    const attendanceText = [
-        `${data.messageContents[interaction.message.id].description}`,
-        ``,
-        `**${Lang.string('texts.total-participants')}:** ${data.acceptedInvite.length + data.unAcceptedInvite.length + data.acceptedInviteButComeLater.length}`,
-        `✅ **${Lang.string('texts.accepted')} (${data.acceptedInvite.length}):**`,
-        acceptedMentions,
-        '',
-        `⏱️ **${Lang.string('texts.accepted-but-come-later')} (${data.acceptedInviteButComeLater.length}):**`,
-        acceptedMentionsButComeLater,
-        '',
-        `❌ **${Lang.string('texts.declined')} (${data.unAcceptedInvite.length}):**`,
-        declinedMentions
-    ].join('\n');
+    const attendanceText = attendanceDescription(data.messageContents[interaction.message.id].description, data, Lang);
 
     const listEmbed = new Embed()
         .setTitle(data.messageContents[interaction.message.id].title)
+        .setURL(data.messageContents[interaction.message.id].url ?? null)
         .setDescription(attendanceText)
         .setColor(COLOR.INFO);
 

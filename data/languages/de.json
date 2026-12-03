@@ -1154,6 +1154,35 @@
                     }
                 }
             }
+        },
+        "_github-status": {
+            "__type__": "collection",
+            "refreshed": {
+                "__type__": "discordEmbed",
+                "title": "GitHub-Status aktualisiert",
+                "description": "Die Statusnachricht ist auf dem neuesten Stand."
+            },
+            "cooldown": {
+                "__type__": "discordEmbed",
+                "title": "Gerade erst aktualisiert",
+                "description": "Der Status wurde eben aktualisiert. Du kannst <t:{retryAt}:R> wieder aktualisieren.",
+                "__variables__": {
+                    "retryAt": {
+                        "description": "Unix time when the next refresh is allowed",
+                        "mock": "[retryAt]"
+                    }
+                }
+            },
+            "busy": {
+                "__type__": "discordEmbed",
+                "title": "Wird bereits aktualisiert",
+                "description": "Gerade läuft ein Update, die Nachricht ändert sich in ein paar Sekunden."
+            },
+            "failed": {
+                "__type__": "discordEmbed",
+                "title": "Aktualisierung fehlgeschlagen",
+                "description": "GitHub war nicht erreichbar oder das Rate-Limit ist erreicht. Die Nachricht behält ihren letzten Stand und aktualisiert sich automatisch wieder."
+            }
         }
     }
 }

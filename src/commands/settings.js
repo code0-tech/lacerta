@@ -12,7 +12,6 @@ const data = new SlashCommandBuilder()
     .setDescription('Change your settings.')
     .setDescriptionLocalizations({ de: 'Ändere deine Einstellungen.' })
     .setDefaultMemberPermissions()
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
 
 const backButtonActionRow = (Lang) => {
     const backBtn = new ButtonBuilder()

@@ -1,9 +1,11 @@
 const { ButtonBuilder, ButtonStyle, ActionRowBuilder } = require("discord.js");
 const { Embed, COLOR, replacePlaceHolders } = require("../models/Embed");
+const { LanguageHelper } = require("../interactions/language-helper");
 const TempEntryDB = require('../mongo/TempEntryDB');
 const DcButtons = require("../singleton/DcButtons");
 const Constants = require("../../data/constants");
-const { guildById } = require("../singleton/DC");
+const DC = require("../singleton/DC");
+const { guildById } = DC;
 const config = require('../../config.json');
 const { Events } = require('discord.js');
 
@@ -12,25 +14,69 @@ const MAX_TIMER_WINDOW_MS = 1000 * 60 * 60 * 24 * Constants.SETTINGS.PREREMINDER
 
 let eventTimers = [];
 let listenerIsSetup = false;
+let rebuildQueue = Promise.resolve();
+
+const hasResponses = (data) => (data?.acceptedInvite?.length || 0)
+    + (data?.acceptedInviteButComeLater?.length || 0)
+    + (data?.unAcceptedInvite?.length || 0) > 0;
+
+const attendanceDescription = (baseDescription, data, Lang) => {
+    const mentions = (ids = []) => ids.length > 0 ? ids.map(id => `<@${id}>`).join(', ') : Lang.string('texts.none');
+
+    const accepted = data.acceptedInvite || [];
+    const later = data.acceptedInviteButComeLater || [];
+    const declined = data.unAcceptedInvite || [];
+
+    return [
+        baseDescription,
+        '',
+        `**${Lang.string('texts.total-participants')}:** ${accepted.length + later.length + declined.length}`,
+        `✅ **${Lang.string('texts.accepted')} (${accepted.length}):**`,
+        mentions(accepted),
+        '',
+        `⏱️ **${Lang.string('texts.accepted-but-come-later')} (${later.length}):**`,
+        mentions(later),
+        '',
+        `❌ **${Lang.string('texts.declined')} (${declined.length}):**`,
+        mentions(declined)
+    ].join('\n');
+};
+
+const eventEntry = (eventId) => new TempEntryDB().setIdentifiers('eventPreReminderInviteButtons', eventId);
 
 const fetchUpcomingEvents = async (guild) => {
     return await guild.scheduledEvents.fetch();
 };
 
-const runEventInfo = async (channelId, title, time, client, eventConfig, eventId, timer, timeInMinutes) => {
+const runEventInfo = async (channelId, title, eventInfo, client, eventConfig, eventId, timer, timeInMinutes) => {
     console.log(`[Prereminder::Events] Time remaining ${timeInMinutes} min for "${title}"`, Constants.CONSOLE.INFO);
 
-    const placeholders = { title, minutesRemaining: timeInMinutes };
+    const startTime = DC.timestamp(eventInfo.startTimestamp, Constants.DC_ENUMS.TIMESTAMP.FULL);
+    const startRelative = DC.timestamp(eventInfo.startTimestamp, Constants.DC_ENUMS.TIMESTAMP.RELATIVE);
+
+    const placeholders = { title, minutesRemaining: timeInMinutes, startTime, startRelative, eventUrl: eventInfo.url };
 
     const descriptionArray = (eventConfig.embed.descriptions[timeInMinutes] ?? eventConfig.embed.descriptions.default);
     const descriptionString = descriptionArray.at(Math.floor(Math.random() * descriptionArray.length));
 
     const embedTitle = replacePlaceHolders(eventConfig.embed.title, placeholders);
-    const embedDescription = replacePlaceHolders(descriptionString, placeholders)
+    const embedDescription = `${replacePlaceHolders(descriptionString, placeholders)}\n\n${Constants.DISCORD.EMOJIS.CLOCK} ${startTime} (${startRelative})`;
+
+    let shownDescription = embedDescription;
+    if (eventConfig.invitationAcceptButtons) {
+        const existing = (await eventEntry(eventId).restore()).getData();
+        if (hasResponses(existing)) {
+            const Lang = new LanguageHelper(client).createStandalonePack()
+                .setPackCommandPath('event-prereminder')
+                .buildPack();
+            shownDescription = attendanceDescription(embedDescription, existing, Lang);
+        }
+    }
 
     const embedMessage = new Embed()
         .setTitle(embedTitle)
-        .setDescription(embedDescription)
+        .setURL(eventInfo.url)
+        .setDescription(shownDescription)
         .setColor(COLOR.INFO);
 
     if (eventConfig.embed.mention) {
@@ -64,9 +110,7 @@ const runEventInfo = async (channelId, title, time, client, eventConfig, eventId
 
     if (!eventConfig.invitationAcceptButtons) return;
 
-    const tempEntry = await new TempEntryDB()
-        .setIdentifiers('eventPreReminderInviteButtons', eventId)
-        .restore();
+    const tempEntry = await eventEntry(eventId).restore();
 
     let tempEntryForEvent = tempEntry.getData();
 
@@ -81,7 +125,8 @@ const runEventInfo = async (channelId, title, time, client, eventConfig, eventId
 
     tempEntryForEvent.messageContents[messageId] = {
         title: embedTitle,
-        description: embedDescription
+        description: embedDescription,
+        url: eventInfo.url
     }
 
     tempEntryForEvent.messages.push(messageId);
@@ -93,7 +138,9 @@ const runEventInfo = async (channelId, title, time, client, eventConfig, eventId
         .save();
 };
 
-const setupTimers = (channelId, title, time, client, eventConfig, eventId) => {
+const setupTimers = (channelId, title, eventInfo, client, eventConfig, eventId) => {
+    const time = eventInfo.startTimestamp - Date.now();
+
     eventConfig.reminderBeforeInMinutes.forEach(timeInMinutes => {
         const timeNew = time - (timeInMinutes * 1000 * 60);
 
@@ -103,8 +150,10 @@ const setupTimers = (channelId, title, time, client, eventConfig, eventId) => {
                 return;
             }
 
-            const timer = setTimeout(async () => {
-                runEventInfo(channelId, title, time, client, eventConfig, eventId, timer, timeInMinutes);
+            const timer = setTimeout(() => {
+                runEventInfo(channelId, title, eventInfo, client, eventConfig, eventId, timer, timeInMinutes).catch(err => {
+                    console.log(`[Prereminder::Events] Reminder ${timeInMinutes} min before "${title}" failed: ${err?.message}`, Constants.CONSOLE.ERROR);
+                });
             }, timeNew);
 
             eventTimers.push({ timer, title });
@@ -130,8 +179,6 @@ const buildNewTimer = (client, event) => {
     const dateInHumanFormat = new Date(nextDateUnix).toLocaleString();
     console.log(`[Prereminder::Events] "${event.name}" next occurrence (Readable): ${dateInHumanFormat}`, Constants.CONSOLE.INFO);
 
-    const timeUntilEvent = nextDateUnix - Date.now();
-
     const eventConfig = config.modules.eventPreReminder.find(cfg => cfg.title === event.name);
 
     if (!eventConfig) {
@@ -142,13 +189,13 @@ const buildNewTimer = (client, event) => {
     const eventMessageChannelId = config.server.channels[eventConfig.channelName];
 
     console.log(`[Prereminder::Events] Config found for "${event.name}"`, Constants.CONSOLE.GOOD);
-    setupTimers(eventMessageChannelId, event.name, timeUntilEvent, client, eventConfig, event.id);
+    setupTimers(eventMessageChannelId, event.name, { startTimestamp: nextDateUnix, url: event.url }, client, eventConfig, event.id);
 }
 
 const reBuildTimer = async (client, guild) => {
-    deleteAllRunningTimers();
-
     const events = await fetchUpcomingEvents(guild);
+
+    deleteAllRunningTimers();
 
     for (const event of events.values()) {
         buildNewTimer(client, event);
@@ -156,8 +203,16 @@ const reBuildTimer = async (client, guild) => {
 };
 
 const timerUpdate = (client, guild) => {
-    console.log(`[Prereminder::Events] Timer update, rebuilding all timers...`, Constants.CONSOLE.INFO);
-    reBuildTimer(client, guild);
+    rebuildQueue = rebuildQueue
+        .then(() => {
+            console.log(`[Prereminder::Events] Timer update, rebuilding all timers...`, Constants.CONSOLE.INFO);
+            return reBuildTimer(client, guild);
+        })
+        .catch(err => {
+            console.log(`[Prereminder::Events] Rebuilding timers failed, keeping the current ones: ${err?.message}`, Constants.CONSOLE.ERROR);
+        });
+
+    return rebuildQueue;
 };
 
 const setupEventListener = (client, guild) => {
@@ -183,8 +238,12 @@ const setupEventListener = (client, guild) => {
 const setupEventMessages = async (client) => {
     const guild = await guildById(config.server.id, client);
 
-    await reBuildTimer(client, guild);
+    await timerUpdate(client, guild);
     setupEventListener(client, guild);
+
+    setInterval(() => {
+        timerUpdate(client, guild);
+    }, Constants.SETTINGS.PREREMINDER_EVENTS.REBUILD_INTERVAL_HOURS * 60 * Constants.TIME_MULTIPLIER_MS.MINUTE);
 };
 
-module.exports = { setupEventMessages };
+module.exports = { setupEventMessages, attendanceDescription };

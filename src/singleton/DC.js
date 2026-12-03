@@ -372,6 +372,17 @@ class DC {
     }
 
     /**
+     * Discord timestamp markup, shown in every reader's own timezone and language
+     * @param {number|Date|string} time - Unix time in ms, a Date or a date string (e.g. ISO from the GitHub API)
+     * @param {string} [style] - one of Constants.DC_ENUMS.TIMESTAMP, default FULL
+     * @returns {string} e.g. "<t:1618932600:F>"
+     */
+    static timestamp(time, style = Constants.DC_ENUMS.TIMESTAMP.FULL) {
+        const ms = time instanceof Date ? time.getTime() : new Date(time).getTime();
+        return `<t:${Math.floor(ms / 1000)}:${style}>`;
+    }
+
+    /**
      * Mention a Channel by id
      * @param {string} channelId 
      * @returns {string}

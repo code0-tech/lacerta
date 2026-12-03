@@ -1,5 +1,5 @@
-const { LanguageHelper } = require('../interactions/language-helper');
 const { MongoUser, MongoUserConsts, levelFromRawXp } = require('../mongo/MongoUser');
+const { LanguageHelper } = require('../interactions/language-helper');
 const { Embed, COLOR, progressBar } = require('../models/Embed');
 const { levenshteinDistance } = require('../utils/helper');
 const Constants = require('../../data/constants');
