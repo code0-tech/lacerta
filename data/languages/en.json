@@ -1260,6 +1260,35 @@
                     }
                 }
             }
+        },
+        "_github-status": {
+            "__type__": "collection",
+            "refreshed": {
+                "__type__": "discordEmbed",
+                "title": "GitHub status refreshed",
+                "description": "The status message is up to date."
+            },
+            "cooldown": {
+                "__type__": "discordEmbed",
+                "title": "Just refreshed",
+                "description": "The status was updated a moment ago. You can refresh again <t:{retryAt}:R>.",
+                "__variables__": {
+                    "retryAt": {
+                        "description": "Unix time when the next refresh is allowed",
+                        "mock": "[retryAt]"
+                    }
+                }
+            },
+            "busy": {
+                "__type__": "discordEmbed",
+                "title": "Already refreshing",
+                "description": "An update is running right now, the message changes in a few seconds."
+            },
+            "failed": {
+                "__type__": "discordEmbed",
+                "title": "Refresh failed",
+                "description": "GitHub could not be reached or the rate limit was hit. The message keeps its last state and updates again automatically."
+            }
         }
     }
 }
