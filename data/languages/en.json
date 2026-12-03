@@ -82,6 +82,11 @@
                     "__type__": "discordEmbed",
                     "title": "Well... you are an Open Contributor",
                     "description": "There is no need to use this command."
+                },
+                "githubFailed": {
+                    "__type__": "discordEmbed",
+                    "title": "GitHub check failed",
+                    "description": "We could not read your GitHub data. Please try /open-contributor again later."
                 }
             },
             "initialMessage": {
