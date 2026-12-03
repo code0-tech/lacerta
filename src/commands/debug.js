@@ -11,6 +11,9 @@ const DC = require('./../singleton/DC');
 
 const MongoDb = new Mongo();
 
+const MAX_SELECT_OPTIONS = 25;
+const MAX_USER_LIST_CHARS = 3500;
+
 const data = new SlashCommandBuilder()
     .setName('debug')
     .setDescription('CodeZero Debug commands.')
@@ -35,59 +38,26 @@ const data = new SlashCommandBuilder()
 
 const debugs = {
     async mongoLeftUsers(interaction, client, guild, member, Lang) {
-        const updateSearchingEmbed = (totaluser = 0, checked = 0, found = 0) => {
-            new Embed()
-                .setColor(COLOR.INFO)
-                .addLangContext(Lang.embed('mongo-left-users-loading', { totaluser, checked, found }))
-                .interactionResponse(interaction);
-        }
+        await new Embed()
+            .setColor(COLOR.INFO)
+            .addLangContext(Lang.embed('mongo-left-users-loading', { totaluser: 0, checked: 0, found: 0 }))
+            .interactionResponse(interaction);
 
-        updateSearchingEmbed();
+        const userIds = await MongoDb.aggregate(ENUMS.DCB.USERS, [
+            { $project: { id: 1, _id: 0 } }
+        ]);
 
-        const pipeline = [
-            {
-                $project: {
-                    id: 1,
-                    _id: 1
-                }
-            }
-        ]
+        const members = await guild.members.fetch();
 
-        const userIds = await MongoDb.aggregate(ENUMS.DCB.USERS, pipeline);
+        const usersLeft = userIds
+            .map(userPacket => userPacket.id)
+            .filter(userId => !members.has(userId));
 
-        let checked = 0;
-        let found = 0;
-
-        updateSearchingEmbed(userIds.length, checked, found);
-
-        const interval = setInterval(() => updateSearchingEmbed(userIds.length, checked, found), 2000);
-
-        let usersLeft = [];
-
-        for (let i = 0; i < userIds.length; i++) {
-            const userPacket = userIds[i];
-            const result = await DC.memberById(userPacket.id, guild);
-            if (!result) {
-                usersLeft.push(userPacket.id);
-                found++;
-            }
-            checked++;
-        }
-
-        clearInterval(interval);
-
-        const selectMenuOptions = usersLeft.map((userId, index) => ({
+        const selectMenuOptions = usersLeft.slice(0, MAX_SELECT_OPTIONS).map(userId => ({
             label: `${userId}`,
             description: `${Lang.string('texts.remove')} ${userId}`,
             value: `${userId}`
         }));
-
-        const selectMenu = new StringSelectMenuBuilder()
-            .setCustomId(DcButtons.createString('debug', { type: 'removefromDB' }))
-            .setPlaceholder(Lang.string('texts.left-user-remove'))
-            .addOptions(selectMenuOptions);
-
-        const rowWithSelectMenu = new ActionRowBuilder().addComponents(selectMenu);
 
         const button = new ButtonBuilder()
             .setCustomId(DcButtons.createString('debug', { type: 'mongoLeftUsers' }))
@@ -96,13 +66,35 @@ const debugs = {
 
         const rowWithReloadButton = new ActionRowBuilder().addComponents(button);
 
+        const components = [rowWithReloadButton];
+
+        if (selectMenuOptions.length > 0) {
+            const selectMenu = new StringSelectMenuBuilder()
+                .setCustomId(DcButtons.createString('debug', { type: 'removefromDB' }))
+                .setPlaceholder(Lang.string('texts.left-user-remove'))
+                .addOptions(selectMenuOptions);
+
+            components.unshift(new ActionRowBuilder().addComponents(selectMenu));
+        }
+
+        let userstring = usersLeft.length == 0 ? `${Lang.string('texts.found-none')}` : '';
+        let shown = 0;
+        for (const userId of usersLeft) {
+            if (userstring.length + userId.length + 1 > MAX_USER_LIST_CHARS) break;
+            userstring += `${userId}\n`;
+            shown++;
+        }
+        if (shown < usersLeft.length) {
+            userstring += `... +${usersLeft.length - shown}`;
+        }
+
         new Embed()
             .setColor(COLOR.INFO)
             .addLangContext(Lang.embed('mongo-left-users', {
-                userstring: (usersLeft.length == 0 ? `${Lang.string('texts.found-none')}` : usersLeft.join("\n")),
+                userstring,
                 progressbar: progressBar(usersLeft.length, userIds.length) + ` [${usersLeft.length}|${userIds.length}]`
             }))
-            .setComponents((usersLeft.length !== 0 ? [rowWithSelectMenu] : [rowWithReloadButton]))
+            .setComponents(components)
             .interactionResponse(interaction);
     },
 
