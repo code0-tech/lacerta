@@ -67,7 +67,6 @@ const mapLimited = async (items, limit, task) => {
 };
 
 /**
- * List the repositories of an organization, forks excluded.
  * @param {string} org
  * @param {'all'|'public'|'private'} type - "all" returns private repos too when the token can see them.
  */
