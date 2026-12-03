@@ -85,6 +85,9 @@ class Constants {
                 get GLOBE() {
                     return '🌐';
                 },
+                get CLOCK() {
+                    return '🕒';
+                },
                 get YELLOW_CIRCLE() {
                     return '🟡';
                 },
@@ -131,6 +134,31 @@ class Constants {
 
     static get DC_ENUMS() {
         return {
+            get TIMESTAMP() { // styles for DC.timestamp(), Discord renders them in the reader's timezone and language
+                return {
+                    get SHORT_TIME() { // 16:20
+                        return 't';
+                    },
+                    get LONG_TIME() { // 16:20:30
+                        return 'T';
+                    },
+                    get SHORT_DATE() { // 20/04/2021
+                        return 'd';
+                    },
+                    get LONG_DATE() { // 20 April 2021
+                        return 'D';
+                    },
+                    get SHORT_DATE_TIME() { // 20 April 2021 16:20
+                        return 'f';
+                    },
+                    get FULL() { // Tuesday, 20 April 2021 16:20
+                        return 'F';
+                    },
+                    get RELATIVE() { // in 2 hours / 2 months ago, updates live
+                        return 'R';
+                    }
+                }
+            },
             get VOICE() {
                 return {
                     get CHANNEL_JOIN() {
@@ -391,7 +419,7 @@ class Constants {
                     get LOCAL() {
                         return 'en';
                     },
-                    get JSON_DATA_MAIN_KEY(){
+                    get JSON_DATA_MAIN_KEY() {
                         return 'interaction';
                     }
                 }
@@ -462,6 +490,9 @@ class Constants {
                 return {
                     get MAX_TIMER_WINDOW_DAYS() {
                         return 7;
+                    },
+                    get REBUILD_INTERVAL_HOURS() {
+                        return 6;
                     }
                 }
             },

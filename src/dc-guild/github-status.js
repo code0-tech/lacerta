@@ -23,7 +23,7 @@ const trimName = (name, max) => name.length > max ? `${name.substring(0, max - 3
 const isIgnoredRun = (repoName, run) => (statusConfig.ignoredWorkflows ?? [])
     .some(entry => entry.repo === repoName && entry.workflows.includes(run.name));
 
-const unix = (isoDate) => Math.floor(new Date(isoDate).getTime() / 1000);
+const relativeTime = (time) => DC.timestamp(time, Constants.DC_ENUMS.TIMESTAMP.RELATIVE);
 
 const countOpenPerRepo = async (org) => {
     const ignoredAuthors = statusConfig.ignoredAuthors ?? [];
@@ -164,21 +164,22 @@ const buildEmbed = (status) => {
     const queued = activeRuns.length - running;
 
     const sections = [
-        `-# Last updated <t:${Math.floor(Date.now() / 1000)}:R>`,
+        `-# Last updated ${relativeTime(Date.now())}`,
         `**${sum(rows, 'issues')}** open issues${hiddenNote(status.hiddenIssues)} · **${sum(rows, 'pulls')}** open PRs${hiddenNote(status.hiddenPulls)} · **${running}** running · **${queued}** queued`,
         `### Repositories\n${buildRepoTable(rows)}`
     ];
 
     if (activeRuns.length > 0) {
-        const sorted = [...activeRuns].sort((a, b) => unix(b.run_started_at || b.created_at) - unix(a.run_started_at || a.created_at));
+        const startedAt = (run) => new Date(run.run_started_at || run.created_at).getTime();
+        const sorted = [...activeRuns].sort((a, b) => startedAt(b) - startedAt(a));
         sections.push(`### Running pipelines\n${buildRunList(sorted, run =>
-            `${run.status === 'in_progress' ? Constants.DISCORD.EMOJIS.YELLOW_CIRCLE : Constants.DISCORD.EMOJIS.WHITE_CIRCLE} [${run.repoName} · ${run.name}](${run.html_url}) on \`${run.head_branch}\` <t:${unix(run.run_started_at || run.created_at)}:R>`
+            `${run.status === 'in_progress' ? Constants.DISCORD.EMOJIS.YELLOW_CIRCLE : Constants.DISCORD.EMOJIS.WHITE_CIRCLE} [${run.repoName} · ${run.name}](${run.html_url}) on \`${run.head_branch}\` ${relativeTime(run.run_started_at || run.created_at)}`
         )}`);
     }
 
     if (failingRuns.length > 0) {
         sections.push(`### Failing on default branch\n${buildRunList(failingRuns, run =>
-            `${Constants.DISCORD.EMOJIS.RED_CIRCLE} [${run.repoName} · ${run.name}](${run.html_url}) <t:${unix(run.updated_at)}:R>`
+            `${Constants.DISCORD.EMOJIS.RED_CIRCLE} [${run.repoName} · ${run.name}](${run.html_url}) ${relativeTime(run.updated_at)}`
         )}`);
     }
 
