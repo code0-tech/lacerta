@@ -84,6 +84,22 @@ class Constants {
                 },
                 get GLOBE() {
                     return '🌐';
+                },
+                get YELLOW_CIRCLE() {
+                    return '🟡';
+                },
+                get WHITE_CIRCLE() {
+                    return '⚪';
+                },
+                get RED_CIRCLE() {
+                    return '🔴';
+                }
+            },
+            get LIMITS() {
+                return {
+                    get EMBED_DESCRIPTION() {
+                        return 4096;
+                    }
                 }
             },
             get EPOCH_OFFSET() {
@@ -275,6 +291,60 @@ class Constants {
                         return 1000;
                     }
                 };
+            },
+            get API() {
+                return {
+                    get URL() {
+                        return 'https://api.github.com';
+                    },
+                    get VERSION() {
+                        return '2022-11-28';
+                    },
+                    get USER_AGENT() {
+                        return 'code0-discord-bot';
+                    },
+                    get REQUEST_TIMEOUT_MS() {
+                        return 20_000;
+                    },
+                    get PARALLEL_REQUESTS() {
+                        return 5;
+                    },
+                    get SEARCH_MAX_PAGES() { // the search API stops at 1000 results (10 pages of 100)
+                        return 10;
+                    },
+                    get SECONDARY_LIMIT_WAIT_SECONDS() { // GitHub asks to wait at least a minute when no retry-after is sent
+                        return 60;
+                    }
+                }
+            },
+            get STATUS() { // GitHub status message (src/dc-guild/github-status.js)
+                return {
+                    get MESSAGE_ENTRY() { // TempEntryDB identifier for the posted message
+                        return 'githubStatusMessage';
+                    },
+                    get MESSAGE_ENTRY_VALID_DAYS() {
+                        return 365;
+                    },
+                    get ACTIVE_RUN_STATES() {
+                        return ['queued', 'in_progress', 'waiting', 'pending', 'requested'];
+                    },
+                    get FAILED_RUN_CONCLUSIONS() {
+                        return ['failure', 'timed_out', 'startup_failure'];
+                    },
+                    get REFRESH_BUTTON() {
+                        return {
+                            get ID() { // handled by src/commands/_github-status.js
+                                return 'github-status-refresh';
+                            },
+                            get LABEL() {
+                                return 'Refresh';
+                            },
+                            get EMOJI() {
+                                return '🔄';
+                            }
+                        }
+                    }
+                }
             },
             get URL() {
                 return {
