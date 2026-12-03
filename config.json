@@ -54,7 +54,15 @@
                     "status": "online"
                 },
                 {
-                    "name": "removing errors",
+                    "name": "getting my update!",
+                    "status": "online"
+                },
+                {
+                    "name": "finding bugs",
+                    "status": "online"
+                },
+                {
+                    "name": "adding new features",
                     "status": "online"
                 }
             ],
