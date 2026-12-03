@@ -340,8 +340,6 @@ const commands = {
             { label: Lang.string('texts.percentage'), key: 'percentage' }
         ]
 
-console.log(columns)
-
         const table = new DiscordSimpleTable(columns)
             .setJsonArrayInputs(sortedDataArray)
             .setStringOffset(2)
