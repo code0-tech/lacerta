@@ -78,6 +78,7 @@
         }
     },
     "github": {
+        "org": "code0-tech",
         "orgaid": "O_kgDOCPpWOA",
         "dcwebhookid": "1187288818840240128"
     },
@@ -319,6 +320,13 @@
                     "roleId": "1450828803826782340"
                 }
             }
+        },
+        "yearReview": {
+            "enabled": true,
+            "channelName": "test",
+            "schedule": "5 0 1 1 *",
+            "timezone": "Europe/Berlin",
+            "catchUpDays": 7
         }
     }
 }

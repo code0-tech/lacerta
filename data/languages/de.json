@@ -1,0 +1,1159 @@
+{
+    "meta": {
+        "language": "german",
+        "languageShort": "de",
+        "locale": "de-DE",
+        "version": "1.0.0",
+        "contributors": [
+            "Nicolas Morawietz"
+        ],
+        "autoFillVariables": {
+            "memberName": {
+                "description": "Name of a Member",
+                "mock": "Nicolas Morawietz"
+            },
+            "memberUserName": {
+                "description": "Name of a Member",
+                "mock": "Nixkuchen"
+            },
+            "memberNickname": {
+                "description": "Name of a Member",
+                "mock": "Nicusch"
+            }
+        }
+    },
+    "global": {
+        "__type__": "collection"
+    },
+    "interaction": {
+        "__type__": "collection",
+        "contributor": {
+            "__type__": "collection",
+            "infoMessage": {
+                "__variables__": {
+                    "neededPullRequests": {
+                        "description": "Pull request to fullfill the open contributor role",
+                        "mock": "30"
+                    },
+                    "neededCommits": {
+                        "description": "Commits to fullfill the open contributor role",
+                        "mock": "30"
+                    }
+                },
+                "__type__": "discordEmbed",
+                "title": "Wie man Open Contributor wird",
+                "description": "Um Open Contributor zu werden, erfülle diese Kriterien:\n\n1. {neededCommits} oder mehr Commits.\n2. {neededPullRequests} oder mehr Pull Requests.\n\nDu kannst die Rolle prüfen oder erhalten, indem du `/open-contributer` nutzt."
+            }
+        },
+        "open-contributor": {
+            "__type__": "collection",
+            "texts": {
+                "__type__": "collection",
+                "repo": {
+                    "__type__": "string",
+                    "string": "Repo"
+                },
+                "commits": {
+                    "__type__": "string",
+                    "string": "Commits"
+                },
+                "prs": {
+                    "__type__": "string",
+                    "string": "PRs"
+                },
+                "buttonLink": {
+                    "__type__": "string",
+                    "string": "GitHub OAuth Link"
+                }
+            },
+            "errors": {
+                "__type__": "collection",
+                "timeout": {
+                    "__type__": "discordEmbed",
+                    "title": "Code abgelaufen",
+                    "description": "Dieser Code ist abgelaufen. Nutze /open-contributor, um einen neuen zu erhalten."
+                },
+                "similarInquiry": {
+                    "__type__": "discordEmbed",
+                    "title": "Anfrage abgebrochen",
+                    "description": "Es scheint, dass eine ähnliche Anfrage bereits woanders gestellt wurde. Daher wurde die aktuelle Anfrage abgebrochen."
+                },
+                "roleAlreadyAdded": {
+                    "__type__": "discordEmbed",
+                    "title": "Na... du bist schon ein Open Contributor",
+                    "description": "Du musst diesen Befehl nicht nutzen."
+                },
+                "githubFailed": {
+                    "__type__": "discordEmbed",
+                    "title": "GitHub-Check fehlgeschlagen",
+                    "description": "Wir konnten deine GitHub-Daten nicht lesen. Bitte versuche es später erneut mit /open-contributor."
+                }
+            },
+            "initialMessage": {
+                "__type__": "discordEmbed",
+                "title": "So wirst du Open Contributor",
+                "description": "Um Open Contributor zu werden und die dazugehörigen Rollen zu erhalten, musst du folgende Voraussetzungen erfüllen:\n\n1. {neededCommits} oder mehr Commits haben\n2. {neededPr} oder mehr Pull Requests haben\n\nKlicke auf den Link-Button und prüfe, ob du Open Contributor werden kannst.",
+                "__variables__": {
+                    "neededPr": {
+                        "description": "The Pull request the user needs",
+                        "mock": "10"
+                    },
+                    "neededCommits": {
+                        "description": "The Commits a user needs",
+                        "mock": "10"
+                    }
+                }
+            },
+            "results": {
+                "__type__": "collection",
+                "complete": {
+                    "__type__": "discordEmbed",
+                    "title": "GitHub-Ergebnisse",
+                    "description": "Account: `{githubname}`\n\n{pbpr}\nDu hast {yourpr} von {neededpr} Pull Requests.\n\n{pbcm}\nDu hast {yourcommits} von {neededcommits} Commits.\n\n{tablestring}\n\nWir haben dich zu unseren Open Contributors hinzugefügt",
+                    "__variables__": {
+                        "githubname": {
+                            "description": "githubname",
+                            "mock": "Nicuschgifthub"
+                        },
+                        "pbpr": {
+                            "description": "progress bar pull requests",
+                            "mock": "[#####0000]"
+                        },
+                        "yourpr": {
+                            "description": "your pull requests",
+                            "mock": "1"
+                        },
+                        "neededpr": {
+                            "description": "the pull request you need",
+                            "mock": "10"
+                        },
+                        "pbcm": {
+                            "description": "progress bar commits",
+                            "mock": "[#####0000]"
+                        },
+                        "yourcommits": {
+                            "description": "your current commits",
+                            "mock": "1"
+                        },
+                        "neededcommits": {
+                            "description": "commits a user needs",
+                            "mock": "10"
+                        },
+                        "tablestring": {
+                            "description": "table string of github results",
+                            "mock": "[this is a table]"
+                        }
+                    }
+                },
+                "missingPullOrCommits": {
+                    "__type__": "discordEmbed",
+                    "title": "GitHub-Ergebnisse",
+                    "description": "Account: `{githubname}`\n\n{pbpr}\nDu hast {yourpr} von {neededpr} Pull Requests.\n\n{pbcm}\nDu hast {yourcommits} von {neededcommits} Commits.\n\n{tablestring}\n\nErfülle alle Voraussetzungen, um Open Contributor zu werden.",
+                    "__variables__": {
+                        "githubname": {
+                            "description": "githubname",
+                            "mock": "Nicuschgifthub"
+                        },
+                        "pbpr": {
+                            "description": "progress bar pull requests",
+                            "mock": "[#####0000]"
+                        },
+                        "yourpr": {
+                            "description": "your pull requests",
+                            "mock": "1"
+                        },
+                        "neededpr": {
+                            "description": "the pull request you need",
+                            "mock": "10"
+                        },
+                        "pbcm": {
+                            "description": "progress bar commits",
+                            "mock": "[#####0000]"
+                        },
+                        "yourcommits": {
+                            "description": "your current commits",
+                            "mock": "1"
+                        },
+                        "neededcommits": {
+                            "description": "commits a user needs",
+                            "mock": "10"
+                        },
+                        "tablestring": {
+                            "description": "table string of github results",
+                            "mock": "[this is a table]"
+                        }
+                    }
+                },
+                "noData": {
+                    "__type__": "discordEmbed",
+                    "title": "GitHub-Ergebnisse für {githubname}",
+                    "description": "Du hast weder Commits noch Pull Requests.",
+                    "__variables__": {
+                        "githubname": {
+                            "description": "Name of the user",
+                            "mock": "Nicuschgifthub"
+                        }
+                    }
+                }
+            }
+        },
+        "mydata": {
+            "__type__": "collection",
+            "infoMessage": {
+                "__type__": "discordEmbed",
+                "title": "Wir haben deine Daten",
+                "description": "Diese JSON-Datei enthält alle Informationen, die wir über `dich` in unserer DB gespeichert haben."
+            }
+        },
+        "rank": {
+            "__type__": "collection",
+            "ownRank": {
+                "__type__": "discordEmbed",
+                "title": "Level: {level}",
+                "description": "{progressbar} [{xp} xp|{neededXp} xp]\n\nDu <@{rankuserid}> bist aktuell auf Platz {position}.\nVerdiene XP, indem du auf diesem Server mit anderen interagierst.",
+                "__variables__": {
+                    "level": {
+                        "description": "level",
+                        "mock": "12"
+                    },
+                    "progressbar": {
+                        "description": "progressbar",
+                        "mock": "[####000]"
+                    },
+                    "xp": {
+                        "description": "xp you have",
+                        "mock": "200"
+                    },
+                    "neededXp": {
+                        "description": "xp you need",
+                        "mock": "300"
+                    },
+                    "rankuserid": {
+                        "description": "rank user id",
+                        "mock": "366173301"
+                    },
+                    "position": {
+                        "description": "position / place",
+                        "mock": "4"
+                    }
+                }
+            },
+            "otherRank": {
+                "__type__": "discordEmbed",
+                "title": "Level: {level}",
+                "description": "{progressbar} [{xp} xp|{neededXp} xp]\n\nAktuell ist <@{rankuserid}> auf Platz {position}.",
+                "__variables__": {
+                    "level": {
+                        "description": "level",
+                        "mock": "12"
+                    },
+                    "progressbar": {
+                        "description": "progressbar",
+                        "mock": "[####000]"
+                    },
+                    "xp": {
+                        "description": "other xp",
+                        "mock": "200"
+                    },
+                    "neededXp": {
+                        "description": "other xp for next level",
+                        "mock": "300"
+                    },
+                    "rankuserid": {
+                        "description": "rank user id",
+                        "mock": "366173301"
+                    },
+                    "position": {
+                        "description": "position / place",
+                        "mock": "4"
+                    }
+                }
+            },
+            "botRank": {
+                "__type__": "discordEmbed",
+                "title": "Sorry",
+                "description": "Ich sammle nicht wirklich XP.\nVielleicht versuchst du es mit einem echten `user`"
+            }
+        },
+        "git-issue-created": {
+            "__type__": "collection",
+            "info-embed": {
+                "__type__": "discordEmbed",
+                "title": "Issue erstellt",
+                "description": "Du findest das erstellte Issue hier:\n{link}",
+                "__variables__": {
+                    "link": {
+                        "description": "Contains the Link to the Github issue",
+                        "mock": "https://github.com/issue"
+                    }
+                }
+            },
+            "user-info-embed": {
+                "__type__": "discordEmbed",
+                "title": "Nachricht gesendet",
+                "description": "Der Link {link} wurde in den Chat gesendet",
+                "__variables__": {
+                    "link": {
+                        "description": "Auto-detected variable",
+                        "mock": "https://github.com"
+                    }
+                }
+            }
+        },
+        "git": {
+            "__type__": "collection",
+            "search-no-result": {
+                "__type__": "discordEmbed",
+                "title": "Wir konnten nichts finden, das deiner Suche entspricht.",
+                "description": ""
+            },
+            "texts": {
+                "__type__": "collection",
+                "repo": {
+                    "__type__": "string",
+                    "string": "Repo"
+                },
+                "commitscount": {
+                    "__type__": "string",
+                    "string": "Commits"
+                },
+                "percentage": {
+                    "__type__": "string",
+                    "string": "Prozent"
+                },
+                "name": {
+                    "__type__": "string",
+                    "string": "Name"
+                }
+            },
+            "user-commits-sum": {
+                "__type__": "discordEmbed",
+                "title": "Commits von {gituser}",
+                "description": "{table}\n\n`Commits gesamt: {total}`\n`Zeitraum: {timestart} bis {timeend}`",
+                "__variables__": {
+                    "table": {
+                        "description": "Table value",
+                        "mock": "Table Here"
+                    },
+                    "gituser": {
+                        "description": "Git User",
+                        "mock": "NicuschGiftHub"
+                    },
+                    "timestart": {
+                        "description": "Timestamp Start",
+                        "mock": "25-10-2026"
+                    },
+                    "timeend": {
+                        "description": "Timestamp End",
+                        "mock": "25-10-2026"
+                    },
+                    "total": {
+                        "description": "Total Commits",
+                        "mock": "8714"
+                    }
+                }
+            },
+            "repo-commits-sum": {
+                "__type__": "discordEmbed",
+                "title": "Commits von {repo}",
+                "description": "{table}\n\n`Commits gesamt: {total}`\n`Zeitraum: {timestart} bis {timeend}`",
+                "__variables__": {
+                    "table": {
+                        "description": "",
+                        "mock": "Sample"
+                    },
+                    "repo": {
+                        "description": "",
+                        "mock": "Sample"
+                    },
+                    "timestart": {
+                        "description": "",
+                        "mock": "25-10-2026"
+                    },
+                    "timeend": {
+                        "description": "",
+                        "mock": "25-10-2026"
+                    },
+                    "total": {
+                        "description": "",
+                        "mock": "Sample"
+                    }
+                }
+            }
+        },
+        "_application": {
+            "__type__": "collection",
+            "threadTitle": {
+                "__type__": "collection",
+                "openContributor": {
+                    "__type__": "string",
+                    "string": "{memberName} als Open Contributor?"
+                },
+                "closedTeam": {
+                    "__type__": "string",
+                    "string": "{memberName} als Closed Team?"
+                }
+            },
+            "applyMessages": {
+                "__type__": "collection",
+                "openContributor": {
+                    "__type__": "discordEmbed",
+                    "title": "Bewerbung als Open Contributor",
+                    "description": "Erzähl uns, warum du Open Contributor werden möchtest"
+                },
+                "closedTeam": {
+                    "__type__": "discordEmbed",
+                    "title": "Bewerbung als Closed Team",
+                    "description": "Erzähl uns, warum du Teil unseres Closed Teams werden möchtest"
+                }
+            },
+            "applicationTheadCreated": {
+                "__type__": "discordEmbed",
+                "title": "Bewerbungs-Thread erstellt",
+                "description": "Ein neuer Bewerbungs-Thread wurde für dich erstellt!"
+            }
+        },
+        "settings": {
+            "__type__": "collection",
+            "texts": {
+                "__type__": "collection",
+                "role-select-placeholder": {
+                    "__type__": "string",
+                    "string": "Wähle eine Sprache"
+                },
+                "menu-text-language": {
+                    "__type__": "string",
+                    "string": "Sprache"
+                },
+                "current-language": {
+                    "__type__": "string",
+                    "string": "Deine aktuelle Sprache"
+                },
+                "current-language-none": {
+                    "__type__": "string",
+                    "string": "Keine"
+                },
+                "select-menu-placeholder": {
+                    "__type__": "string",
+                    "string": "Einstellungs-Kategorien"
+                },
+                "btn-back": {
+                    "__type__": "string",
+                    "string": "Zurück zum Hauptmenü"
+                }
+            },
+            "main-page": {
+                "__type__": "discordEmbed",
+                "title": "⚙️ CodeZero Discord Server Einstellungen",
+                "description": "Wähle über das Dropdown-Menü die Einstellung, die du ändern möchtest."
+            },
+            "language-setup": {
+                "__type__": "discordEmbed",
+                "title": "🌐 Sprach-Rollen Konfiguration",
+                "description": "Bitte wähle die Sprache, die als Hauptsprache erkannt werden soll.\n\n**Aktuelle Sprache:** {currentRole}",
+                "__variables__": {
+                    "currentRole": {
+                        "description": "Auto-detected variable",
+                        "mock": "[currentRole]"
+                    }
+                }
+            },
+            "language-saved-success": {
+                "__type__": "discordEmbed",
+                "title": "✅ Einstellungen gespeichert",
+                "description": "Die Sprach-Rolle wurde erfolgreich aktualisiert zu: {role}\nZukünftige Nachrichten werden in deiner neuen Sprache angezeigt.\n\nHinweis: Nicht alle Commands unterstützen noch mehrere Sprachen; Englisch ist der Standard für fehlende Übersetzungen.",
+                "__variables__": {
+                    "role": {
+                        "description": "Auto-detected variable",
+                        "mock": "[role]"
+                    }
+                }
+            }
+        },
+        "application": {
+            "__type__": "collection",
+            "buttonClosedTeam": {
+                "__type__": "string",
+                "string": "Als Closed Team bewerben"
+            },
+            "buttonOpenContributor": {
+                "__type__": "string",
+                "string": "Als Open Contributor bewerben"
+            },
+            "channelMessage": {
+                "__type__": "discordEmbed",
+                "__variables__": {
+                    "teamId": {
+                        "description": "Id of the team role",
+                        "mock": "13131888319"
+                    }
+                },
+                "title": "Bewerbungs-Channel",
+                "description": "Hier kannst du deinen Bewerbungsprozess starten.\n\nDu hast jetzt die Möglichkeit, Teil unseres <@&{teamId}> zu werden.\nKlicke auf den Button unten, um einen neuen Thread zu erstellen.\nWir freuen uns, dass du CodeZero beitretest.\n\nFalls du bereits einen aktiven Bewerbungs-Thread für dein Closed Team / deinen Open Contributor hast, nutze diesen bitte, um deine Bewerbung fortzusetzen.\n\nCodeZero"
+            }
+        },
+        "links": {
+            "__type__": "collection",
+            "list": {
+                "__type__": "discordEmbed",
+                "title": "Diese Links könnten dich interessieren!",
+                "description": "Unser Github: [CodeZero Github](https://github.com/code0-tech)\nUnsere Website: [CodeZero Website](https://code0.tech)"
+            }
+        },
+        "debug": {
+            "__type__": "collection",
+            "mongo-left-users-loading": {
+                "__type__": "discordEmbed",
+                "title": "MongoDB Verlassene Nutzer",
+                "description": "Geprüft: [{checked}|{totaluser}], gefunden: {found}.",
+                "__variables__": {
+                    "checked": {
+                        "description": "Auto-detected variable",
+                        "mock": "[checked]"
+                    },
+                    "totaluser": {
+                        "description": "Auto-detected variable",
+                        "mock": "[totaluser]"
+                    },
+                    "found": {
+                        "description": "Auto-detected variable",
+                        "mock": "[found]"
+                    }
+                }
+            },
+            "texts": {
+                "remove": {
+                    "__type__": "string",
+                    "string": "Entfernen"
+                },
+                "left-user-remove": {
+                    "__type__": "string",
+                    "string": "Aus MongoDB entfernen"
+                },
+                "left-user-reload": {
+                    "__type__": "string",
+                    "string": "Neu laden"
+                },
+                "found-none": {
+                    "__type__": "string",
+                    "string": "Neuer String-Wert"
+                },
+                "roles": {
+                    "__type__": "string",
+                    "string": "Rollen"
+                },
+                "langroles": {
+                    "__type__": "string",
+                    "string": "Sprachrollen"
+                },
+                "channels": {
+                    "__type__": "string",
+                    "string": "Kanäle"
+                }
+            },
+            "client-session-time": {
+                "__type__": "discordEmbed",
+                "title": "Client-Sitzungsdauer",
+                "description": "Laufend seit: {upsince}\n\n`{days}` Tage, `{hours}` Stunden, `{minutes}` Minuten, `{seconds}` Sekunden.",
+                "__variables__": {
+                    "upsince": {
+                        "description": "Auto-detected variable",
+                        "mock": "[upsince]"
+                    },
+                    "days": {
+                        "description": "Auto-detected variable",
+                        "mock": "[days]"
+                    },
+                    "hours": {
+                        "description": "Auto-detected variable",
+                        "mock": "[hours]"
+                    },
+                    "minutes": {
+                        "description": "Auto-detected variable",
+                        "mock": "[minutes]"
+                    },
+                    "seconds": {
+                        "description": "Auto-detected variable",
+                        "mock": "[seconds]"
+                    }
+                }
+            },
+            "mongo-removed-user": {
+                "__type__": "discordEmbed",
+                "title": "{removedId} entfernt.",
+                "description": "Klicke auf Neu laden, um den aktuellen Status zu prüfen.",
+                "__variables__": {
+                    "removedId": {
+                        "description": "Auto-detected variable",
+                        "mock": "[removedId]"
+                    }
+                }
+            },
+            "mongo-left-users": {
+                "__type__": "discordEmbed",
+                "title": "MongoDB Nutzer-Ghost",
+                "description": "Gefunden:\n{userstring}\n\nFake-Nutzer:\n{progressbar}",
+                "__variables__": {
+                    "userstring": {
+                        "description": "Auto-detected variable",
+                        "mock": "[userstring]"
+                    },
+                    "progressbar": {
+                        "description": "Auto-detected variable",
+                        "mock": "[progressbar]"
+                    }
+                }
+            }
+        },
+        "leaderboard": {
+            "__type__": "collection",
+            "texts": {
+                "username": {
+                    "__type__": "string",
+                    "string": "Benutzername"
+                },
+                "level": {
+                    "__type__": "string",
+                    "string": "Lvl."
+                },
+                "xp": {
+                    "__type__": "string",
+                    "string": "XP"
+                },
+                "left-server": {
+                    "__type__": "string",
+                    "string": "Hat den Server verlassen"
+                },
+                "messages": {
+                    "__type__": "string",
+                    "string": "Nachrichten"
+                },
+                "voice_time": {
+                    "__type__": "string",
+                    "string": "Aktive Sprachzeit"
+                },
+                "invites": {
+                    "__type__": "string",
+                    "string": "Einladungen"
+                },
+                "days": {
+                    "__type__": "string",
+                    "string": "T"
+                },
+                "hours": {
+                    "__type__": "string",
+                    "string": "h"
+                },
+                "minutes": {
+                    "__type__": "string",
+                    "string": "m"
+                },
+                "seconds": {
+                    "__type__": "string",
+                    "string": "s"
+                }
+            },
+            "board": {
+                "__type__": "discordEmbed",
+                "title": "Leaderboard",
+                "description": "{stringlist}",
+                "__variables__": {
+                    "stringlist": {
+                        "description": "Auto-detected variable",
+                        "mock": "[stringlist]"
+                    }
+                }
+            },
+            "loading": {
+                "__type__": "discordEmbed",
+                "title": "Leaderboard wird geladen..."
+            }
+        },
+        "stats": {
+            "__type__": "collection",
+            "texts": {
+                "command": {
+                    "__type__": "string",
+                    "string": "Befehl"
+                },
+                "executed": {
+                    "__type__": "string",
+                    "string": "Ausgeführt"
+                },
+                "button": {
+                    "__type__": "string",
+                    "string": "btn"
+                },
+                "autocomplete": {
+                    "__type__": "string",
+                    "string": "ac"
+                },
+                "selectmenu": {
+                    "__type__": "string",
+                    "string": "sm"
+                },
+                "no-command-executed": {
+                    "__type__": "string",
+                    "string": "Es wurden keine Befehle ausgeführt."
+                }
+            },
+            "own-stats-response": {
+                "__type__": "discordEmbed",
+                "description": "### Nachricht:\nAnzahl: `{count}`\nWörter: `{words}`\nZeichen: `{chars}`\n### Sprache:\nBeitritte: `{joins}`\nWechsel: `{switchs}`\nAktive Zeit: `{voiceDaysActive}` Tage, `{voiceHoursActive}` Stunden, `{voiceMinutesActive}` Minuten, `{voiceSecondsActive}` Sekunden.\nInaktive Zeit: `{voiceDaysInactive}` Tage, `{voiceHoursInactive}` Stunden, `{voiceMinutesInactive}` Minuten, `{voiceSecondsInactive}` Sekunden.\nStreaming-Zeit: `{streamingDays}` Tage, `{streamingHours}` Stunden, `{streamingMinutes}` Minuten, `{streamingSeconds}` Sekunden.\nIm Kanal: {channelmention}\n### Einladungen\nEcht: {invitesreal}\nGesamt: {invitestotal}\n\n### Befehls-Statistiken\n\n{commandstatsstring}\n\nHinweis:\nXP ist nie gleich deinen Nachrichten-Stats.\nDie Voice-Stat \"Beitritt\" wird nur aktualisiert, nachdem du einen Kanal verlassen hast.",
+                "__variables__": {
+                    "count": {
+                        "description": "Auto-detected variable",
+                        "mock": "[count]"
+                    },
+                    "words": {
+                        "description": "Auto-detected variable",
+                        "mock": "[words]"
+                    },
+                    "chars": {
+                        "description": "Auto-detected variable",
+                        "mock": "[chars]"
+                    },
+                    "joins": {
+                        "description": "Auto-detected variable",
+                        "mock": "[joins]"
+                    },
+                    "switchs": {
+                        "description": "Auto-detected variable",
+                        "mock": "[switchs]"
+                    },
+                    "voiceDaysActive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceDaysActive]"
+                    },
+                    "voiceHoursActive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceHoursActive]"
+                    },
+                    "voiceMinutesActive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceMinutesActive]"
+                    },
+                    "voiceSecondsActive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceSecondsActive]"
+                    },
+                    "voiceDaysInactive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceDaysInactive]"
+                    },
+                    "voiceHoursInactive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceHoursInactive]"
+                    },
+                    "voiceMinutesInactive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceMinutesInactive]"
+                    },
+                    "voiceSecondsInactive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceSecondsInactive]"
+                    },
+                    "streamingDays": {
+                        "description": "Auto-detected variable",
+                        "mock": "[streamingDays]"
+                    },
+                    "streamingHours": {
+                        "description": "Auto-detected variable",
+                        "mock": "[streamingHours]"
+                    },
+                    "streamingMinutes": {
+                        "description": "Auto-detected variable",
+                        "mock": "[streamingMinutes]"
+                    },
+                    "streamingSeconds": {
+                        "description": "Auto-detected variable",
+                        "mock": "[streamingSeconds]"
+                    },
+                    "channelmention": {
+                        "description": "Auto-detected variable",
+                        "mock": "[channelmention]"
+                    },
+                    "invitesreal": {
+                        "description": "Auto-detected variable",
+                        "mock": "[invitesreal]"
+                    },
+                    "invitestotal": {
+                        "description": "Auto-detected variable",
+                        "mock": "[invitestotal]"
+                    },
+                    "commandstatsstring": {
+                        "description": "Auto-detected variable",
+                        "mock": "[commandstatsstring]"
+                    }
+                }
+            },
+            "other-stats-response": {
+                "__type__": "discordEmbed",
+                "description": "### Nachricht:\nAnzahl: `{count}`\nWörter: `{words}`\nZeichen: `{chars}`\n### Sprache:\nBeitritte: `{joins}`\nWechsel: `{switchs}`\nAktive Zeit: `{voiceDaysActive}` Tage, `{voiceHoursActive}` Stunden, `{voiceMinutesActive}` Minuten, `{voiceSecondsActive}` Sekunden.\nInaktive Zeit: `{voiceDaysInactive}` Tage, `{voiceHoursInactive}` Stunden, `{voiceMinutesInactive}` Minuten, `{voiceSecondsInactive}` Sekunden.\nStreaming-Zeit: `{streamingDays}` Tage, `{streamingHours}` Stunden, `{streamingMinutes}` Minuten, `{streamingSeconds}` Sekunden.\nIm Kanal: {channelmention}\n### Einladungen\nEcht: {invitesreal}\nGesamt: {invitestotal}\n\n### Befehls-Statistiken\n\n{commandstatsstring}\n\nHinweis:\nXP ist nie gleich seinen/ihren Nachrichten-Stats.\nDie Voice-Stat \"Beitritt\" wird nur aktualisiert, nachdem er/sie einen Kanal verlassen hat.",
+                "__variables__": {
+                    "count": {
+                        "description": "Auto-detected variable",
+                        "mock": "[count]"
+                    },
+                    "words": {
+                        "description": "Auto-detected variable",
+                        "mock": "[words]"
+                    },
+                    "chars": {
+                        "description": "Auto-detected variable",
+                        "mock": "[chars]"
+                    },
+                    "joins": {
+                        "description": "Auto-detected variable",
+                        "mock": "[joins]"
+                    },
+                    "switchs": {
+                        "description": "Auto-detected variable",
+                        "mock": "[switchs]"
+                    },
+                    "voiceDaysActive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceDaysActive]"
+                    },
+                    "voiceHoursActive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceHoursActive]"
+                    },
+                    "voiceMinutesActive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceMinutesActive]"
+                    },
+                    "voiceSecondsActive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceSecondsActive]"
+                    },
+                    "voiceDaysInactive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceDaysInactive]"
+                    },
+                    "voiceHoursInactive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceHoursInactive]"
+                    },
+                    "voiceMinutesInactive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceMinutesInactive]"
+                    },
+                    "voiceSecondsInactive": {
+                        "description": "Auto-detected variable",
+                        "mock": "[voiceSecondsInactive]"
+                    },
+                    "streamingDays": {
+                        "description": "Auto-detected variable",
+                        "mock": "[streamingDays]"
+                    },
+                    "streamingHours": {
+                        "description": "Auto-detected variable",
+                        "mock": "[streamingHours]"
+                    },
+                    "streamingMinutes": {
+                        "description": "Auto-detected variable",
+                        "mock": "[streamingMinutes]"
+                    },
+                    "streamingSeconds": {
+                        "description": "Auto-detected variable",
+                        "mock": "[streamingSeconds]"
+                    },
+                    "channelmention": {
+                        "description": "Auto-detected variable",
+                        "mock": "[channelmention]"
+                    },
+                    "invitesreal": {
+                        "description": "Auto-detected variable",
+                        "mock": "[invitesreal]"
+                    },
+                    "invitestotal": {
+                        "description": "Auto-detected variable",
+                        "mock": "[invitestotal]"
+                    },
+                    "commandstatsstring": {
+                        "description": "Auto-detected variable",
+                        "mock": "[commandstatsstring]"
+                    }
+                }
+            },
+            "this-bot-stats": {
+                "__type__": "discordEmbed",
+                "description": "### Naja, ich sammle nicht wirklich Stats.\nVielleicht versuchst du es mit einem echten Codezero `Member`."
+            }
+        },
+        "logs": {
+            "__type__": "collection",
+            "texts": {
+                "select-menu-placholder": {
+                    "__type__": "string",
+                    "string": "Logs"
+                },
+                "btn-back": {
+                    "__type__": "string",
+                    "string": "Zurück"
+                },
+                "btn-next": {
+                    "__type__": "string",
+                    "string": "Weiter"
+                },
+                "btn-skip": {
+                    "__type__": "string",
+                    "string": "Zum letzten"
+                },
+                "btn-print": {
+                    "__type__": "string",
+                    "string": "Als .txt drucken"
+                },
+                "text-old-logs": {
+                    "__type__": "string",
+                    "string": "Alte Logs"
+                },
+                "run-id": {
+                    "__type__": "string",
+                    "string": "run_id"
+                },
+                "text-createdat": {
+                    "__type__": "string",
+                    "string": "Erstellt am"
+                },
+                "text-size": {
+                    "__type__": "string",
+                    "string": "Größe"
+                },
+                "text-time": {
+                    "__type__": "string",
+                    "string": "Zeit"
+                }
+            },
+            "development": {
+                "__type__": "discordEmbed",
+                "description": "Bot ist im Entwicklungsmodus, `/logs show` ist nicht verfügbar"
+            },
+            "session-logs": {
+                "__type__": "discordEmbed",
+                "title": "Aktuelle Logs [{totallogscount}]",
+                "description": "Erstellt am: {createdat}\n\n{logstring}\nLogs [{currentstart}-{currentend}] von ({totallogscount})",
+                "__variables__": {
+                    "totallogscount": {
+                        "description": "Auto-detected variable",
+                        "mock": "[totallogscount]"
+                    },
+                    "createdat": {
+                        "description": "Auto-detected variable",
+                        "mock": "[createdat]"
+                    },
+                    "logstring": {
+                        "description": "Auto-detected variable",
+                        "mock": "[logstring]"
+                    },
+                    "currentstart": {
+                        "description": "Auto-detected variable",
+                        "mock": "[currentstart]"
+                    },
+                    "currentend": {
+                        "description": "Auto-detected variable",
+                        "mock": "[currentend]"
+                    }
+                }
+            },
+            "old-session-logs": {
+                "__type__": "discordEmbed",
+                "title": "{runid} [{totallogscount}]",
+                "description": "Erstellt am: {createdat}\n\n{logstring}\nLogs [{currentstart}-{currentend}] von ({totallogscount})",
+                "__variables__": {
+                    "runid": {
+                        "description": "Auto-detected variable",
+                        "mock": "[runid]"
+                    },
+                    "totallogscount": {
+                        "description": "Auto-detected variable",
+                        "mock": "[totallogscount]"
+                    },
+                    "createdat": {
+                        "description": "Auto-detected variable",
+                        "mock": "[createdat]"
+                    },
+                    "logstring": {
+                        "description": "Auto-detected variable",
+                        "mock": "[logstring]"
+                    },
+                    "currentstart": {
+                        "description": "Auto-detected variable",
+                        "mock": "[currentstart]"
+                    },
+                    "currentend": {
+                        "description": "Auto-detected variable",
+                        "mock": "[currentend]"
+                    }
+                }
+            },
+            "list-logs": {
+                "__type__": "discordEmbed",
+                "title": "Log-Dateien",
+                "description": "{list}",
+                "__variables__": {
+                    "list": {
+                        "description": "Auto-detected variable",
+                        "mock": "[list]"
+                    }
+                }
+            },
+            "list-logs-empty": {
+                "__type__": "discordEmbed",
+                "title": "Keine Logs verfügbar"
+            },
+            "not-found": {
+                "__type__": "discordEmbed",
+                "title": "Keine Logs für runId: {runid} gefunden.",
+                "__variables__": {
+                    "runid": {
+                        "description": "Auto-detected variable",
+                        "mock": "[runid]"
+                    }
+                }
+            },
+            "print-out": {
+                "__type__": "discordEmbed",
+                "title": "Ausdruck",
+                "description": "Hier ist eine .txt-Datei mit dem vollständigen Log."
+            }
+        },
+        "rank-updates": {
+            "__type__": "collection",
+            "update-embed": {
+                "__type__": "discordEmbed",
+                "title": "",
+                "description": "### Level: {level}\n\n{progressbar} [{xp} xp|{neededXp} xp]\n\n<@{rankuserid}> ist jetzt Level {level} und auf Platz {position}.",
+                "__variables__": {
+                    "level": {
+                        "description": "Auto-detected variable",
+                        "mock": "[level]"
+                    },
+                    "progressbar": {
+                        "description": "Auto-detected variable",
+                        "mock": "[progressbar]"
+                    },
+                    "xp": {
+                        "description": "Auto-detected variable",
+                        "mock": "[xp]"
+                    },
+                    "neededXp": {
+                        "description": "Auto-detected variable",
+                        "mock": "[neededXp]"
+                    },
+                    "rankuserid": {
+                        "description": "Auto-detected variable",
+                        "mock": "[rankuserid]"
+                    },
+                    "position": {
+                        "description": "Auto-detected variable",
+                        "mock": "[position]"
+                    }
+                }
+            }
+        },
+        "event-prereminder": {
+            "__type__": "collection",
+            "texts": {
+                "__type__": "collection",
+                "none": {
+                    "__type__": "string",
+                    "string": "_Keine_"
+                },
+                "accepted": {
+                    "__type__": "string",
+                    "string": "Akzeptiert"
+                },
+                "declined": {
+                    "__type__": "string",
+                    "string": "Abgelehnt"
+                },
+                "invite-accepted": {
+                    "__type__": "string",
+                    "string": "Du hast die Einladung akzeptiert."
+                },
+                "invite-declined": {
+                    "__type__": "string",
+                    "string": "Du hast die Einladung abgelehnt."
+                },
+                "total-participants": {
+                    "__type__": "string",
+                    "string": "Gesamtzahl der Teilnehmer"
+                },
+                "event-no-longer-valid": {
+                    "__type__": "string",
+                    "string": "Sorry, nicht mehr gültig."
+                },
+                "accepted-but-come-later": {
+                    "__type__": "string",
+                    "string": "Kommt später"
+                },
+                "invite-comes-later": {
+                    "__type__": "string",
+                    "string": "Du hast die Einladung akzeptiert, kommst aber später."
+                }
+            }
+        },
+        "year-review": {
+            "__type__": "collection",
+            "thank-you": {
+                "__type__": "discordEmbed",
+                "title": "🎉 CodeZero Rewind {year}",
+                "description": "Danke, dass du in diesem Jahr Teil von CodeZero warst! 💚\n\nUnsere Community ist auf **{memberCount}** Mitglieder gewachsen, **{newMembers}** von euch seid in {year} dazu gekommen.\nHier ein Rückblick auf das, was wir gemeinsam gebaut und besprochen haben.\n\n-# Server erstellt am {serverCreated}"
+            },
+            "github-stats": {
+                "__type__": "discordEmbed",
+                "title": "🛠️ {year} auf GitHub",
+                "description": "**{totalCommits}** Commits von **{contributors}** Contributors über **{repos}** Repositories.\n**{mergedPrs}** Pull Requests gemerged · **{openedPrs}** geöffnet · **{openedIssues}** Issues geöffnet\n**+{additions}** / **-{deletions}** Zeilen geändert\n⭐ **{stars}** Stars auf unseren Repositories · 🆕 **{newRepos}** neue Repositories in {year}\n\n### Top-Contributors\n{topContributors}\n### Aktivste Repositories\n{topRepos}\n\n📅 Beschäftigster Monat: **{busiestMonth}**\n-# {source}"
+            },
+            "discord-stats": {
+                "__type__": "discordEmbed",
+                "title": "💬 Discord in Zahlen",
+                "description": "**{totalMessages}** Nachrichten in **{textChannels}** Textkanälen\n**{totalVoice}** gemeinsam verbracht in **{voiceChannels}** Voicekanälen\n\n### Top-Textkanäle\n{topTextChannels}\n### Top-Voicekanäle\n{topVoiceChannels}\n-# Kanalstatistiken zählen seit Beginn des Trackings."
+            },
+            "community": {
+                "__type__": "discordEmbed",
+                "title": "🏆 Community-Highlights {year}",
+                "description": "Die Leute, die dieses Jahr besonders gemacht haben:\n\n### 💬 Meiste Nachrichten\n{topMessages}\n### 🔊 Meiste Zeit in Voice\n{topVoice}\n### ⭐ Meiste XP\n{topXp}\n### 📨 Meiste Invites\n{topInvites}",
+                "__variables__": {
+                    "year": {
+                        "description": "The review year",
+                        "mock": "2026"
+                    },
+                    "topMessages": {
+                        "description": "Top 3 members by messages",
+                        "mock": "🥇 <@1> · **4.321 msgs**"
+                    },
+                    "topVoice": {
+                        "description": "Top 3 members by active voice time",
+                        "mock": "🥇 <@1> · **3d 2h 10m**"
+                    },
+                    "topXp": {
+                        "description": "Top 3 members by XP",
+                        "mock": "🥇 <@1> · **98.765 XP**"
+                    },
+                    "topInvites": {
+                        "description": "Top 3 members by real invites",
+                        "mock": "🥇 <@1> · **12 invites**"
+                    }
+                }
+            },
+            "github-unavailable": {
+                "__type__": "discordEmbed",
+                "title": "🛠️ {year} auf GitHub",
+                "description": "GitHub-Daten konnten gerade nicht geladen werden.\n\n-# {error}\n-# Versuche es in ein paar Minuten mit `/embed-design refresh:true` erneut.",
+                "__variables__": {
+                    "year": {
+                        "description": "The review year",
+                        "mock": "2026"
+                    },
+                    "error": {
+                        "description": "Error message from the GitHub request",
+                        "mock": "GitHub API rate limit reached, resets 14:05:00"
+                    }
+                }
+            }
+        }
+    }
+}

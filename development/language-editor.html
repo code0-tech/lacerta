@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Language Pack IDE</title>
+    <style>
+        :root {
+            --bg-dark: #1e1e1e;
+            --bg-sidebar: #252526;
+            --bg-editor: #1e1e1e;
+            --bg-card: #2d2d2d;
+            --bg-input: #3c3c3c;
+            --bg-hover: #37373d;
+            --bg-active: #094771;
+            --accent-blue: #007acc;
+            --accent-green: #2e8b48;
+            --text-main: #cccccc;
+            --text-bright: #ffffff;
+            --text-muted: #858585;
+            --border-color: #3e3e42;
+            --error: #f14c4c;
+            --warn: #cca700;
+            --info: #3794ff;
+            --discord-bg: #313338;
+            --discord-embed-bg: #2b2d31;
+            --discord-accent: #5865f2;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            height: 48px;
+            flex-shrink: 0;
+            background-color: var(--bg-sidebar);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            gap: 16px;
+        }
+        .logo-area { display: flex; align-items: center; gap: 10px; font-weight: bold; color: var(--text-bright); white-space: nowrap; }
+        .dirty-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: none; }
+        .dirty .dirty-dot { display: inline-block; }
+        .controls { display: flex; align-items: center; gap: 10px; }
+
+        select, input, textarea, button {
+            background: var(--bg-input);
+            color: var(--text-bright);
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            outline: none;
+            font-family: inherit;
+        }
+        select:focus, input:focus, textarea:focus { border-color: var(--accent-blue); }
+        input[readonly] { color: var(--text-muted); }
+        button { cursor: pointer; background: var(--accent-blue); border: none; font-weight: 500; white-space: nowrap; }
+        button:hover { filter: brightness(1.15); }
+        button:disabled { opacity: 0.5; cursor: default; filter: none; }
+        button.btn-secondary { background: #4d4d4d; }
+        button.btn-danger { background: #a12626; }
+        button.btn-save { background: var(--accent-green); }
+        button.btn-small { padding: 2px 8px; font-size: 0.75rem; }
+        .badge-count { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--error); font-size: 0.7rem; line-height: 18px; text-align: center; }
+        .badge-count.zero { background: #4d4d4d; }
+
+        .workspace { display: flex; flex: 1; min-height: 0; }
+
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 10px 14px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sidebar-search { padding: 8px 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-search input { width: 100%; }
+        .explorer-tree { flex: 1; overflow-y: auto; padding: 6px 0; }
+
+        .tree-node { user-select: none; font-size: 0.85rem; }
+        .node-row {
+            display: flex;
+            align-items: center;
+            padding: 3px 12px;
+            cursor: pointer;
+            gap: 6px;
+            color: var(--text-main);
+        }
+        .node-row:hover { background-color: var(--bg-hover); }
+        .node-row.active { background-color: var(--bg-active); color: var(--text-bright); }
+        .node-icon { font-size: 0.8rem; width: 16px; text-align: center; display: inline-block; flex-shrink: 0; }
+        .node-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .node-label mark { background: #613214; color: inherit; }
+        .node-marker { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+        .node-marker.error { background: var(--error); }
+        .node-marker.warn { background: var(--warn); }
+        .type-badge {
+            font-size: 0.65rem;
+            padding: 1px 4px;
+            border-radius: 3px;
+            background: #333;
+            color: #aaa;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+        .type-badge.embed { background: #2d4263; color: #8ab4f8; }
+        .type-badge.string { background: #2b4c3f; color: #81c995; }
+        .node-children { display: none; }
+        .node-children.open { display: block; }
+        .tree-empty { padding: 12px 14px; color: var(--text-muted); font-size: 0.8rem; }
+
+        .editor-container { flex: 1; display: flex; background-color: var(--bg-editor); min-width: 0; }
+        .editor-pane { flex: 1; padding: 20px; overflow-y: auto; border-right: 1px solid var(--border-color); min-width: 0; }
+        .preview-pane { width: 480px; flex-shrink: 0; background-color: #181818; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+
+        .section-title { font-size: 1.1rem; color: var(--text-bright); margin-bottom: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .section-title .path { overflow-wrap: anywhere; }
+        .button-row { display: flex; gap: 6px; flex-wrap: wrap; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; font-weight: 600; }
+        .form-group input, .form-group textarea { width: 100%; }
+        .form-group textarea { min-height: 90px; resize: vertical; line-height: 1.4; }
+        .char-count { font-weight: 400; }
+        .char-count.over { color: var(--error); font-weight: 700; }
+        .reference-text { margin-top: 6px; padding: 6px 8px; border-left: 3px solid #4d4d4d; background: var(--bg-card); color: var(--text-muted); font-size: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+        .code-usage { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font-size: 0.8rem; color: var(--text-muted); }
+        .code-usage code { background: var(--bg-card); color: #ce9178; padding: 3px 6px; border-radius: 4px; font-family: Consolas, monospace; }
+
+        .var-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        .var-table th, .var-table td { border: 1px solid var(--border-color); padding: 6px 8px; font-size: 0.8rem; text-align: left; }
+        .var-table th { background: var(--bg-card); color: var(--text-bright); }
+        .var-table input { width: 100%; border: none; background: transparent; padding: 2px 4px; }
+        .var-table input:focus { background: #333; }
+        .var-name { color: #8ab4f8; font-family: Consolas, monospace; }
+        .var-unused { color: var(--warn); font-size: 0.7rem; margin-left: 6px; }
+        .muted { color: var(--text-muted); font-size: 0.8rem; }
+
+        .extra-fields { margin-top: 10px; background: var(--bg-card); border-radius: 4px; padding: 8px; font-family: Consolas, monospace; font-size: 0.75rem; white-space: pre-wrap; color: var(--text-muted); }
+
+        .child-list { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+        .child-row { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--bg-card); border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+        .child-row:hover { background: var(--bg-hover); }
+        .child-row .child-key { min-width: 160px; color: var(--text-bright); }
+        .child-row .child-text { flex: 1; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .problem-list { display: flex; flex-direction: column; gap: 6px; }
+        .problem { display: flex; gap: 10px; align-items: center; padding: 8px 10px; background: var(--bg-card); border-left: 3px solid var(--info); border-radius: 4px; font-size: 0.85rem; }
+        .problem.error { border-left-color: var(--error); }
+        .problem.warn { border-left-color: var(--warn); }
+        .problem .problem-path { color: #8ab4f8; cursor: pointer; font-family: Consolas, monospace; font-size: 0.8rem; }
+        .problem .problem-path:hover { text-decoration: underline; }
+        .problem .problem-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+        .problem-filter { display: flex; gap: 6px; margin-bottom: 12px; }
+        .problem-filter button.active { outline: 1px solid var(--text-bright); }
+
+        .banner { padding: 8px 16px; background: #5a1d1d; color: #ffb4b4; font-size: 0.85rem; border-bottom: 1px solid var(--border-color); }
+
+        .avail-vars-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; }
+        .avail-vars-box h4 { font-size: 0.8rem; color: var(--text-bright); margin-bottom: 4px; text-transform: uppercase; }
+        .avail-vars-box p { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 8px; }
+        .var-chip { display: inline-block; background: #3a3d45; color: #58a6ff; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.75rem; margin: 2px; cursor: pointer; }
+        .var-chip.global { color: #c586c0; }
+        .var-chip:hover { background: #474b55; }
+
+        .discord-message-container { background-color: var(--discord-bg); border-radius: 8px; padding: 16px; display: flex; gap: 16px; font-family: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; color: #dbdee1; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .discord-avatar { width: 40px; height: 40px; border-radius: 50%; background-color: var(--discord-accent); display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 0.9rem; flex-shrink: 0; }
+        .discord-message-body { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .discord-header { display: flex; align-items: center; gap: 6px; }
+        .discord-bot-name { color: #ffffff; font-weight: 600; font-size: 1rem; }
+        .discord-bot-tag { background-color: #5865f2; color: #ffffff; font-size: 0.625rem; font-weight: 700; padding: 1px 4px; border-radius: 3px; text-transform: uppercase; line-height: 1.2; }
+        .discord-timestamp { color: #949ba4; font-size: 0.75rem; margin-left: 4px; }
+        .discord-embed-card { background-color: var(--discord-embed-bg); border-left: 4px solid var(--discord-accent); border-radius: 4px; padding: 12px 16px; margin-top: 4px; display: flex; flex-direction: column; gap: 8px; max-width: 432px; }
+        .discord-embed-title { color: #ffffff; font-weight: 700; font-size: 0.95rem; line-height: 1.3; overflow-wrap: anywhere; }
+        .discord-embed-description, .discord-content { color: #dbdee1; font-size: 0.875rem; line-height: 1.375; overflow-wrap: anywhere; }
+        .discord-content { font-size: 0.95rem; }
+        .discord-empty-embed { color: var(--error); font-size: 0.8rem; }
+
+        .md-line { min-height: 1.375em; }
+        .md-h1 { font-size: 1.5rem; font-weight: 700; line-height: 1.3; margin: 6px 0 2px; color: #fff; }
+        .md-h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.3; margin: 6px 0 2px; color: #fff; }
+        .md-h3 { font-size: 1rem; font-weight: 700; line-height: 1.3; margin: 6px 0 2px; color: #fff; }
+        .md-sub { font-size: 0.75rem; color: #949ba4; }
+        .md-quote { border-left: 4px solid #4e5058; padding-left: 10px; }
+        .md-list { padding-left: 6px; }
+        .md-code { background: #1e1f22; border-radius: 3px; padding: 0 3px; font-family: Consolas, monospace; font-size: 0.85em; }
+        .md-codeblock { background: #1e1f22; border: 1px solid #1a1b1e; border-radius: 4px; padding: 7px; font-family: Consolas, monospace; font-size: 0.8rem; white-space: pre-wrap; margin: 4px 0; }
+        .md-link { color: #00a8fc; }
+        .md-mention { background: rgba(88,101,242,0.3); color: #c9cdfb; border-radius: 3px; padding: 0 2px; font-weight: 500; }
+        .md-spoiler { background: #1e1f22; border-radius: 3px; padding: 0 2px; }
+        .md-timestamp { background: rgba(255,255,255,0.06); border-radius: 3px; padding: 0 2px; }
+        .md-var-missing { background: rgba(241,76,76,0.25); color: #ff9b9b; border-radius: 3px; padding: 0 2px; font-family: Consolas, monospace; font-size: 0.85em; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: var(--bg-sidebar); border: 1px solid var(--border-color); border-radius: 8px; width: 460px; padding: 20px; }
+        .modal h3 { color: var(--text-bright); margin-bottom: 15px; }
+        .modal-message { font-size: 0.85rem; margin-bottom: 10px; overflow-wrap: anywhere; }
+        .modal-error { color: var(--error); font-size: 0.8rem; min-height: 1em; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+        .toast-container { position: fixed; bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 2000; }
+        .toast { background: var(--bg-card); border-left: 4px solid var(--info); color: var(--text-bright); padding: 10px 14px; border-radius: 4px; font-size: 0.85rem; box-shadow: 0 4px 12px rgba(0,0,0,0.4); max-width: 360px; }
+        .toast.success { border-left-color: var(--accent-green); }
+        .toast.error { border-left-color: var(--error); }
+
+        .empty-state { display: flex; height: 100%; justify-content: center; align-items: center; color: var(--text-muted); font-size: 0.9rem; text-align: center; flex-direction: column; gap: 10px; }
+        .tr-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+        .tr-toolbar .spacer { flex: 1; }
+        .tr-command-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+        .tr-command { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+        .tr-command:hover { border-color: var(--accent-blue); }
+        .tr-command-name { color: var(--text-bright); font-weight: 600; font-size: 0.9rem; }
+        .tr-progress { height: 5px; background: #3c3c3c; border-radius: 3px; overflow: hidden; }
+        .tr-progress > div { height: 100%; background: var(--accent-green); }
+        .tr-progress-text { font-size: 0.75rem; color: var(--text-muted); }
+        .tr-rows { display: flex; flex-direction: column; gap: 10px; }
+        .tr-row { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; }
+        .tr-row.previewing { border-color: var(--accent-blue); }
+        .tr-row-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; cursor: pointer; }
+        .tr-row-head input[type=checkbox] { width: auto; }
+        .tr-key { font-family: Consolas, monospace; font-size: 0.8rem; color: #8ab4f8; flex: 1; overflow-wrap: anywhere; }
+        .tr-status { font-size: 0.65rem; padding: 1px 6px; border-radius: 3px; text-transform: uppercase; font-weight: 700; }
+        .tr-status.missing { background: #5a1d1d; color: #ffb4b4; }
+        .tr-status.same { background: #4d3d00; color: #ffd75e; }
+        .tr-status.done { background: #1d4a2b; color: #8fe3a5; }
+        .tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .tr-col-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+        .tr-source { background: #252526; border-radius: 4px; padding: 6px 8px; font-size: 0.85rem; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 34px; }
+        .tr-grid textarea, .tr-suggestion textarea { width: 100%; min-height: 34px; resize: vertical; line-height: 1.4; }
+        .tr-suggestion { margin-top: 8px; padding: 8px; border-radius: 4px; background: rgba(0,122,204,0.12); border: 1px dashed var(--accent-blue); }
+        .tr-suggestion-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+        .tr-warning { color: var(--warn); font-size: 0.75rem; }
+        .tr-busy { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; background: rgba(0,122,204,0.12); border-radius: 6px; font-size: 0.85rem; }
+        .spinner { width: 14px; height: 14px; border: 2px solid #5a5a5a; border-top-color: var(--accent-blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        kbd { background: #3c3c3c; border-radius: 3px; padding: 0 4px; font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+    <header id="header">
+        <div class="logo-area">
+            <span>🌐 Language Pack IDE</span>
+            <span class="dirty-dot" title="Unsaved changes"></span>
+        </div>
+        <div class="controls">
+            <label for="langSelect" style="font-size: 0.8rem;">Language:</label>
+            <select id="langSelect"></select>
+            <button id="btnTranslate" class="btn-secondary">🌍 Translate</button>
+            <button id="btnProblems" class="btn-secondary">Problems<span id="problemCount" class="badge-count zero">0</span></button>
+            <button id="btnNew">+ New Entry</button>
+            <button id="btnReload" class="btn-secondary">↻ Reload</button>
+            <button id="btnSave" class="btn-save" title="Ctrl+S">💾 Save Changes</button>
+        </div>
+    </header>
+    <div id="loadErrors"></div>
+
+    <div class="workspace">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <span>Explorer</span>
+                <span id="entryCount">0 entries</span>
+            </div>
+            <div class="sidebar-search">
+                <input type="search" id="searchInput" placeholder="Search keys and texts  ( / )">
+            </div>
+            <div class="explorer-tree" id="explorerTree"></div>
+        </div>
+
+        <div class="editor-container">
+            <div class="editor-pane" id="editorPane"></div>
+
+            <div class="preview-pane">
+                <div class="avail-vars-box">
+                    <h4>Available Variables</h4>
+                    <p>Click to insert at the cursor of the last edited field.</p>
+                    <div id="availVarsList"></div>
+                </div>
+
+                <div class="section-title" style="margin: 10px 0 0;">
+                    <span>Discord Live Preview</span>
+                </div>
+
+                <div id="discordPreview"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h3 id="modalTitle"></h3>
+            <div id="modalBody"></div>
+            <div class="modal-error" id="modalError"></div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="modalCancel">Cancel</button>
+                <button id="modalConfirm">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toasts"></div>
+
+    <script>
+        const TYPE_KEY = '__type__';
+        const VARIABLES_KEY = '__variables__';
+        const VAR_REGEX = /{([^{}]*)}/g;
+        const LIMITS = { title: 256, description: 4096, string: 2000 };
+        const EMBED_KNOWN_KEYS = new Set([TYPE_KEY, VARIABLES_KEY, 'title', 'description']);
+        const PREFERRED_REFERENCE = 'en';
+
+        const state = {
+            languages: {},
+            loadErrors: {},
+            snapshots: {},
+            currentLang: '',
+            selectedPath: null,
+            view: 'entry',
+            problemFilter: 'all',
+            expanded: new Set(),
+            filter: '',
+            lastField: null,
+            problems: [],
+            problemLevels: new Map(),
+            ai: { enabled: false, model: '' },
+            translate: {
+                lang: null,
+                command: null,
+                busy: false,
+                progress: '',
+                controller: null,
+                suggestions: {},
+                warnings: {},
+                selected: new Set(),
+                previewKey: null
+            }
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        function h(tag, props, ...children) {
+            const el = document.createElement(tag);
+            if (props) {
+                for (const [key, value] of Object.entries(props)) {
+                    if (value === undefined || value === null || value === false) continue;
+                    if (key === 'class') el.className = value;
+                    else if (key === 'style') el.style.cssText = value;
+                    else if (key === 'text') el.textContent = value;
+                    else if (key === 'html') el.innerHTML = value;
+                    else if (key === 'value') el.value = value;
+                    else if (key.startsWith('on') && typeof value === 'function') el.addEventListener(key.slice(2), value);
+                    else el.setAttribute(key, value === true ? '' : value);
+                }
+            }
+            for (const child of children.flat(Infinity)) {
+                if (child === null || child === undefined || child === false) continue;
+                el.append(child instanceof Node ? child : String(child));
+            }
+            return el;
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function toast(message, type = 'info', duration = 3000) {
+            const el = h('div', { class: `toast ${type}`, text: message });
+            $('toasts').append(el);
+            setTimeout(() => el.remove(), duration);
+        }
+
+        const isObject = (value) => value !== null && typeof value === 'object';
+        const isPlainObject = (value) => isObject(value) && !Array.isArray(value);
+        const clone = (value) => JSON.parse(JSON.stringify(value));
+        const pathId = (path) => JSON.stringify(path);
+        const pathLabel = (path) => path.join('.');
+        const samePath = (a, b) => !!a && !!b && pathId(a) === pathId(b);
+        const lang = () => state.languages[state.currentLang];
+
+        function referenceLang() {
+            const langs = Object.keys(state.languages);
+            if (langs.includes(PREFERRED_REFERENCE)) return PREFERRED_REFERENCE;
+            return langs[0] || null;
+        }
+
+        function getAt(root, path) {
+            let current = root;
+            for (const key of path) {
+                if (!isObject(current) || !Object.prototype.hasOwnProperty.call(current, key)) return undefined;
+                current = current[key];
+            }
+            return current;
+        }
+
+        function setAt(root, path, value) {
+            const parent = getAt(root, path.slice(0, -1));
+            if (!isObject(parent)) return false;
+            parent[path[path.length - 1]] = value;
+            return true;
+        }
+
+        function deleteAt(root, path) {
+            const parent = getAt(root, path.slice(0, -1));
+            if (!isObject(parent)) return;
+            if (Array.isArray(parent)) parent.splice(Number(path[path.length - 1]), 1);
+            else delete parent[path[path.length - 1]];
+        }
+
+        function rebuildObject(obj, transform) {
+            const entries = Object.entries(obj);
+            for (const key of Object.keys(obj)) delete obj[key];
+            for (const [key, value] of transform(entries)) obj[key] = value;
+        }
+
+        function getNodeType(value) {
+            if (typeof value === 'string') return 'string';
+            if (Array.isArray(value)) return 'collection';
+            if (isPlainObject(value)) {
+                if (value[TYPE_KEY]) return value[TYPE_KEY];
+                if (value.title !== undefined || value.description !== undefined) return 'discordEmbed';
+                if (value.string !== undefined) return 'string';
+                return 'collection';
+            }
+            return 'value';
+        }
+
+        function textFields(item) {
+            if (typeof item === 'string') return { string: item };
+            if (!isPlainObject(item)) return {};
+            const fields = {};
+            for (const key of ['string', 'title', 'description']) {
+                if (typeof item[key] === 'string') fields[key] = item[key];
+            }
+            return fields;
+        }
+
+        function extractVariables(item) {
+            const found = new Set();
+            for (const text of Object.values(textFields(item))) {
+                for (const match of text.matchAll(VAR_REGEX)) {
+                    const name = match[1].trim();
+                    if (name) found.add(name);
+                }
+            }
+            return [...found];
+        }
+
+        function globalVariables() {
+            const auto = lang()?.meta?.autoFillVariables;
+            return isPlainObject(auto) ? auto : {};
+        }
+
+        function nodeVariables(item) {
+            return isPlainObject(item) && isPlainObject(item[VARIABLES_KEY]) ? item[VARIABLES_KEY] : {};
+        }
+
+        function findVariable(map, name) {
+            const lower = name.toLowerCase();
+            const key = Object.keys(map).find(k => k.toLowerCase() === lower);
+            return key === undefined ? undefined : map[key];
+        }
+
+        function isDirty(langName) {
+            return JSON.stringify(state.languages[langName]) !== state.snapshots[langName];
+        }
+
+        function anyDirty() {
+            return Object.keys(state.languages).some(isDirty);
+        }
+
+        function takeSnapshots() {
+            state.snapshots = {};
+            for (const [name, data] of Object.entries(state.languages)) {
+                state.snapshots[name] = JSON.stringify(data);
+            }
+        }
+
+        let refreshTimer = null;
+        function scheduleRefresh() {
+            clearTimeout(refreshTimer);
+            refreshTimer = setTimeout(refreshStatus, 250);
+        }
+
+        function refreshStatus() {
+            $('header').classList.toggle('dirty', anyDirty());
+            collectProblems();
+            const count = state.problems.filter(p => p.level !== 'info').length;
+            $('problemCount').textContent = count;
+            $('problemCount').classList.toggle('zero', count === 0);
+            renderTree();
+        }
+
+        function changed({ structure = false } = {}) {
+            if (structure) {
+                refreshStatus();
+                renderMain();
+            } else {
+                renderPreview();
+                scheduleRefresh();
+            }
+        }
+
+        async function fetchLanguages() {
+            const res = await fetch('/api/languages', { cache: 'no-store' });
+            if (!res.ok) throw new Error(`Loading failed (${res.status})`);
+            const data = await res.json();
+
+            state.languages = data.languages || {};
+            state.loadErrors = data.errors || {};
+            takeSnapshots();
+
+            if (!state.languages[state.currentLang]) {
+                state.currentLang = referenceLang() || '';
+            }
+            renderLanguageSelect();
+
+            const errorBox = $('loadErrors');
+            errorBox.innerHTML = '';
+            for (const [name, message] of Object.entries(state.loadErrors)) {
+                errorBox.append(h('div', { class: 'banner', text: `${name}.json could not be parsed and is not editable here: ${message}` }));
+            }
+
+            if (state.selectedPath && getAt(lang(), state.selectedPath) === undefined) {
+                state.selectedPath = null;
+            }
+
+            refreshStatus();
+            renderMain();
+        }
+
+        function renderLanguageSelect() {
+            const langSelect = $('langSelect');
+            langSelect.innerHTML = '';
+            for (const name of Object.keys(state.languages)) {
+                langSelect.append(h('option', { value: name, text: name.toUpperCase() }));
+            }
+            langSelect.value = state.currentLang;
+        }
+
+        function collectProblems() {
+            const problems = [];
+            const root = lang();
+            const ref = referenceLang();
+            if (!root) {
+                state.problems = problems;
+                state.problemLevels = new Map();
+                return;
+            }
+
+            const globals = globalVariables();
+            const add = (path, level, message, fix) => problems.push({ path, level, message, fix });
+
+            const checkEntry = (path, value) => {
+                const type = getNodeType(value);
+
+                if (typeof value === 'string') {
+                    add(path, 'error', 'Plain string without "__type__", the bot cannot read it.', {
+                        label: 'Convert to string entry',
+                        run: () => setAt(root, path, { [TYPE_KEY]: 'string', string: value })
+                    });
+                } else if ((type === 'discordEmbed' || type === 'string') && !value[TYPE_KEY]) {
+                    add(path, 'error', `Missing "__type__", the bot will not treat this as ${type === 'string' ? 'a string' : 'an embed'}.`, {
+                        label: `Set __type__ to "${type}"`,
+                        run: () => rebuildObject(value, entries => [[TYPE_KEY, type], ...entries])
+                    });
+                }
+
+                if (type === 'discordEmbed' && isPlainObject(value)) {
+                    const title = typeof value.title === 'string' ? value.title : '';
+                    const description = typeof value.description === 'string' ? value.description : '';
+                    if (!title.trim() && !description.trim()) add(path, 'error', 'Embed has no title and no description, Discord rejects empty embeds.');
+                    if (title.length > LIMITS.title) add(path, 'error', `Title is ${title.length} characters, Discord allows ${LIMITS.title}.`);
+                    if (description.length > LIMITS.description) add(path, 'error', `Description is ${description.length} characters, Discord allows ${LIMITS.description}.`);
+                }
+
+                if (type === 'string' && isPlainObject(value) && typeof value.string === 'string' && !value.string.trim()) {
+                    add(path, 'warn', 'String is empty.');
+                }
+
+                if (type === 'discordEmbed' || type === 'string') {
+                    const declared = nodeVariables(value);
+                    const used = extractVariables(value);
+                    const undeclared = used.filter(name => findVariable(declared, name) === undefined && findVariable(globals, name) === undefined);
+                    if (undeclared.length > 0) {
+                        add(path, 'warn', `Uses undeclared variable${undeclared.length > 1 ? 's' : ''}: ${undeclared.map(v => `{${v}}`).join(', ')}`, {
+                            label: 'Auto-detect variables',
+                            run: () => addDetectedVariables(path)
+                        });
+                    }
+                    const usedLower = new Set(used.map(v => v.toLowerCase()));
+                    const unused = Object.keys(declared).filter(name => !usedLower.has(name.toLowerCase()));
+                    if (unused.length > 0) {
+                        add(path, 'info', `Declared but not used: ${unused.map(v => `{${v}}`).join(', ')}`);
+                    }
+                }
+            };
+
+            const walk = (obj, path) => {
+                for (const key of Object.keys(obj)) {
+                    if (key.startsWith('__')) continue;
+                    const childPath = [...path, key];
+                    const value = obj[key];
+                    const type = getNodeType(value);
+                    if (type === 'collection' && isObject(value)) walk(value, childPath);
+                    else checkEntry(childPath, value);
+                }
+            };
+
+            for (const key of Object.keys(root)) {
+                if (key === 'meta' || key.startsWith('__')) continue;
+                const value = root[key];
+                if (isObject(value) && getNodeType(value) === 'collection') walk(value, [key]);
+            }
+
+            if (ref && ref !== state.currentLang && state.languages[ref]) {
+                const refRoot = state.languages[ref];
+                const compare = (refObj, curObj, path) => {
+                    for (const key of Object.keys(refObj)) {
+                        if (key.startsWith('__')) continue;
+                        const childPath = [...path, key];
+                        if (!isObject(curObj) || !Object.prototype.hasOwnProperty.call(curObj, key)) {
+                            add(childPath, 'warn', `Missing, exists in ${ref.toUpperCase()}.`, {
+                                label: `Copy from ${ref.toUpperCase()}`,
+                                run: () => setAt(root, childPath, clone(refObj[key]))
+                            });
+                            continue;
+                        }
+                        if (getNodeType(refObj[key]) === 'collection' && isObject(refObj[key])) {
+                            compare(refObj[key], curObj[key], childPath);
+                        }
+                    }
+                    if (isObject(curObj)) {
+                        for (const key of Object.keys(curObj)) {
+                            if (key.startsWith('__') || Object.prototype.hasOwnProperty.call(refObj, key)) continue;
+                            add([...path, key], 'info', `Not in ${ref.toUpperCase()}.`);
+                        }
+                    }
+                };
+                for (const key of Object.keys(refRoot)) {
+                    if (key === 'meta' || key.startsWith('__')) continue;
+                    if (!Object.prototype.hasOwnProperty.call(root, key)) {
+                        add([key], 'warn', `Missing, exists in ${ref.toUpperCase()}.`, {
+                            label: `Copy from ${ref.toUpperCase()}`,
+                            run: () => { root[key] = clone(refRoot[key]); }
+                        });
+                    } else if (isObject(refRoot[key])) {
+                        compare(refRoot[key], root[key], [key]);
+                    }
+                }
+            }
+
+            const rank = { error: 2, warn: 1, info: 0 };
+            const levels = new Map();
+            for (const problem of problems) {
+                for (let i = 1; i <= problem.path.length; i++) {
+                    const id = pathId(problem.path.slice(0, i));
+                    const current = levels.get(id);
+                    if (problem.level !== 'info' && (!current || rank[problem.level] > rank[current])) levels.set(id, problem.level);
+                }
+            }
+
+            state.problems = problems;
+            state.problemLevels = levels;
+        }
+
+        function nodeMatches(key, path, value, query) {
+            if (key.toLowerCase().includes(query) || pathLabel(path).toLowerCase().includes(query)) return true;
+            return Object.values(textFields(value)).some(text => text.toLowerCase().includes(query));
+        }
+
+        function highlight(text, query) {
+            if (!query) return document.createTextNode(text);
+            const index = text.toLowerCase().indexOf(query);
+            if (index === -1) return document.createTextNode(text);
+            return h('span', null, text.slice(0, index), h('mark', { text: text.slice(index, index + query.length) }), text.slice(index + query.length));
+        }
+
+        function renderTree() {
+            const root = lang() || {};
+            const treeContainer = $('explorerTree');
+            const scrollTop = treeContainer.scrollTop;
+            const query = state.filter.trim().toLowerCase();
+            let totalEntries = 0;
+
+            const buildBranch = (obj, parentPath, depth) => {
+                const fragment = document.createDocumentFragment();
+                let anyVisible = false;
+
+                for (const key of Object.keys(obj)) {
+                    if (key.startsWith('__')) continue;
+
+                    const path = [...parentPath, key];
+                    const id = pathId(path);
+                    const value = obj[key];
+                    const type = getNodeType(value);
+                    const isCollection = type === 'collection' && isObject(value);
+
+                    if (!isCollection) totalEntries++;
+
+                    let childFragment = null;
+                    let childVisible = false;
+                    if (isCollection) {
+                        const result = buildBranch(value, path, depth + 1);
+                        childFragment = result.fragment;
+                        childVisible = result.anyVisible;
+                    }
+
+                    const selfMatches = !query || nodeMatches(key, path, value, query);
+                    if (query && !selfMatches && !childVisible) continue;
+                    anyVisible = true;
+
+                    const isOpen = isCollection && (state.expanded.has(id) || (query && childVisible));
+                    const level = state.problemLevels.get(id);
+
+                    const icon = h('span', { class: 'node-icon', text: isCollection ? (isOpen ? '📂' : '📁') : (type === 'discordEmbed' ? '🖼️' : (type === 'string' ? '🔤' : '•')) });
+                    const badgeClass = type === 'discordEmbed' ? 'embed' : (type === 'string' ? 'string' : '');
+                    const badgeText = type === 'discordEmbed' ? 'EMBED' : (type === 'string' ? 'STR' : (isCollection ? 'DIR' : 'VAL'));
+
+                    const row = h('div', {
+                        class: `node-row${samePath(state.selectedPath, path) && state.view === 'entry' ? ' active' : ''}`,
+                        style: `padding-left: ${depth * 16 + 12}px`,
+                        'data-path': id,
+                        onclick: (event) => {
+                            event.stopPropagation();
+                            if (isCollection) {
+                                if (state.expanded.has(id) && samePath(state.selectedPath, path)) state.expanded.delete(id);
+                                else state.expanded.add(id);
+                            }
+                            selectPath(path);
+                        }
+                    },
+                        icon,
+                        h('span', { class: 'node-label' }, highlight(key, query)),
+                        level ? h('span', { class: `node-marker ${level}`, title: level === 'error' ? 'Has errors' : 'Has warnings' }) : null,
+                        h('span', { class: `type-badge ${badgeClass}`, text: badgeText })
+                    );
+
+                    const node = h('div', { class: 'tree-node' }, row);
+                    if (isCollection) {
+                        node.append(h('div', { class: `node-children${isOpen ? ' open' : ''}` }, childFragment));
+                    }
+                    fragment.append(node);
+                }
+
+                return { fragment, anyVisible };
+            };
+
+            const { fragment, anyVisible } = buildBranch(root, [], 0);
+            treeContainer.innerHTML = '';
+            treeContainer.append(fragment);
+            if (!anyVisible) {
+                treeContainer.append(h('div', { class: 'tree-empty', text: query ? 'No matches.' : 'This language file is empty.' }));
+            }
+            treeContainer.scrollTop = scrollTop;
+            $('entryCount').textContent = `${totalEntries} entries`;
+        }
+
+        function expandTo(path) {
+            for (let i = 1; i < path.length; i++) state.expanded.add(pathId(path.slice(0, i)));
+        }
+
+        function selectPath(path) {
+            state.selectedPath = path;
+            state.view = 'entry';
+            state.lastField = null;
+            expandTo(path);
+            renderTree();
+            renderMain();
+            const row = document.querySelector(`[data-path="${CSS.escape(pathId(path))}"]`);
+            if (row) row.scrollIntoView({ block: 'nearest' });
+        }
+
+        function renderMain() {
+            if (state.view === 'problems') renderProblems();
+            else if (state.view === 'translate') renderTranslate();
+            else renderEditor();
+            renderPreview();
+            renderAvailableVariables();
+        }
+
+        function codeUsage(path, type) {
+            if (path.length < 3 || path[0] !== 'interaction') return null;
+            if (type !== 'discordEmbed' && type !== 'string') return null;
+            const call = `Lang.${type === 'discordEmbed' ? 'embed' : 'string'}('${path.slice(2).join('.')}')`;
+            return h('div', { class: 'code-usage' },
+                h('span', { text: `In /${path[1]}:` }),
+                h('code', { text: call }),
+                h('button', { class: 'btn-secondary btn-small', text: 'Copy', onclick: () => copyText(call) })
+            );
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text)
+                .then(() => toast(`Copied ${text}`, 'success', 1500))
+                .catch(() => toast('Clipboard is not available', 'error'));
+        }
+
+        function autoGrow(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = `${Math.max(90, textarea.scrollHeight + 2)}px`;
+        }
+
+        function textField({ label, value, limit, multiline, reference, onInput }) {
+            const counter = h('span', { class: 'char-count' });
+            const updateCounter = (text) => {
+                counter.textContent = limit ? `${text.length} / ${limit}` : `${text.length}`;
+                counter.classList.toggle('over', !!limit && text.length > limit);
+            };
+            updateCounter(value);
+
+            const input = multiline
+                ? h('textarea', { value, spellcheck: 'true' })
+                : h('input', { type: 'text', value });
+
+            input.addEventListener('input', () => {
+                onInput(input.value);
+                updateCounter(input.value);
+                if (multiline) autoGrow(input);
+            });
+            input.addEventListener('focus', () => { state.lastField = input; });
+
+            if (multiline) requestAnimationFrame(() => autoGrow(input));
+
+            return h('div', { class: 'form-group' },
+                h('label', null, h('span', { text: label }), counter),
+                input,
+                typeof reference === 'string' ? h('div', { class: 'reference-text', text: `${referenceLang().toUpperCase()}: ${reference}` }) : null
+            );
+        }
+
+        function renderEditor() {
+            const pane = $('editorPane');
+            pane.innerHTML = '';
+
+            if (!lang()) {
+                pane.append(h('div', { class: 'empty-state', text: 'No language files found in data/languages.' }));
+                return;
+            }
+
+            const path = state.selectedPath;
+            if (!path) {
+                pane.append(h('div', { class: 'empty-state' },
+                    h('div', { text: 'Select an item from the explorer tree to view and edit.' }),
+                    h('div', { class: 'muted', html: '<kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>/</kbd> search · <kbd>Esc</kbd> close dialogs' })
+                ));
+                return;
+            }
+
+            const item = getAt(lang(), path);
+            if (item === undefined) {
+                pane.append(h('div', { class: 'empty-state', text: `"${pathLabel(path)}" does not exist in ${state.currentLang.toUpperCase()}.` }));
+                return;
+            }
+
+            const type = getNodeType(item);
+            const ref = referenceLang();
+            const refItem = ref && ref !== state.currentLang ? getAt(state.languages[ref], path) : undefined;
+            const refFields = textFields(refItem);
+            const isCollection = type === 'collection' && isObject(item);
+
+            pane.append(h('div', { class: 'section-title' },
+                h('span', { class: 'path', text: pathLabel(path) }),
+                h('div', { class: 'button-row' },
+                    isCollection ? h('button', { text: '+ Add Key Inside', onclick: () => openNewEntryModal(path) }) : null,
+                    h('button', { class: 'btn-secondary', text: 'Rename', onclick: () => openRenameModal(path) }),
+                    h('button', { class: 'btn-secondary', text: 'Duplicate', onclick: () => duplicateEntry(path) }),
+                    h('button', { class: 'btn-danger', text: 'Delete', onclick: () => confirmDelete(path) })
+                )
+            ));
+
+            const usage = codeUsage(path, type);
+            if (usage) pane.append(usage);
+
+            const problemsHere = state.problems.filter(p => samePath(p.path, path));
+            if (problemsHere.length > 0) {
+                pane.append(h('div', { class: 'problem-list', style: 'margin-bottom: 16px;' }, problemsHere.map(problemRow)));
+            }
+
+            if (type === 'string') {
+                pane.append(textField({
+                    label: 'String Value',
+                    value: typeof item === 'string' ? item : (item.string || ''),
+                    limit: LIMITS.string,
+                    multiline: true,
+                    reference: refFields.string,
+                    onInput: (text) => {
+                        const current = getAt(lang(), path);
+                        if (isPlainObject(current)) current.string = text;
+                        else setAt(lang(), path, text);
+                        changed();
+                    }
+                }));
+            } else if (type === 'discordEmbed') {
+                pane.append(textField({
+                    label: 'Embed Title',
+                    value: item.title || '',
+                    limit: LIMITS.title,
+                    multiline: false,
+                    reference: refFields.title,
+                    onInput: (text) => { getAt(lang(), path).title = text; changed(); }
+                }));
+                pane.append(textField({
+                    label: 'Embed Description',
+                    value: item.description || '',
+                    limit: LIMITS.description,
+                    multiline: true,
+                    reference: refFields.description,
+                    onInput: (text) => { getAt(lang(), path).description = text; changed(); }
+                }));
+
+                const extra = Object.fromEntries(Object.entries(item).filter(([key]) => !EMBED_KNOWN_KEYS.has(key)));
+                if (Object.keys(extra).length > 0) {
+                    pane.append(h('div', { class: 'form-group' },
+                        h('label', { text: 'Other embed fields (kept as they are)' }),
+                        h('div', { class: 'extra-fields', text: JSON.stringify(extra, null, 2) })
+                    ));
+                }
+            } else if (isCollection) {
+                const children = Object.keys(item).filter(key => !key.startsWith('__'));
+                pane.append(h('div', { class: 'muted', text: `${children.length} item${children.length === 1 ? '' : 's'} in this ${Array.isArray(item) ? 'list' : 'collection'}` }));
+                pane.append(h('div', { class: 'child-list' }, children.map(key => {
+                    const child = item[key];
+                    const childType = getNodeType(child);
+                    const fields = textFields(child);
+                    const summary = fields.title || fields.string || fields.description || '';
+                    return h('div', { class: 'child-row', onclick: () => selectPath([...path, key]) },
+                        h('span', { class: 'child-key', text: key }),
+                        h('span', { class: 'child-text', text: summary }),
+                        h('span', { class: `type-badge ${childType === 'discordEmbed' ? 'embed' : (childType === 'string' ? 'string' : '')}`, text: childType === 'discordEmbed' ? 'EMBED' : (childType === 'string' ? 'STR' : (childType === 'collection' ? 'DIR' : 'VAL')) })
+                    );
+                })));
+                return;
+            } else {
+                pane.append(h('div', { class: 'form-group' },
+                    h('label', { text: 'Value (read-only, edit the JSON file for non-text values)' }),
+                    h('input', { type: 'text', value: JSON.stringify(item), readonly: true })
+                ));
+                return;
+            }
+
+            renderVariablesTable(pane, path, item);
+        }
+
+        function renderVariablesTable(pane, path, item) {
+            const variables = nodeVariables(item);
+            const usedLower = new Set(extractVariables(item).map(v => v.toLowerCase()));
+
+            const rows = Object.keys(variables).map(name => {
+                const meta = isPlainObject(variables[name]) ? variables[name] : {};
+                return h('tr', null,
+                    h('td', null, h('span', { class: 'var-name', text: name }), usedLower.has(name.toLowerCase()) ? null : h('span', { class: 'var-unused', text: 'unused' })),
+                    h('td', null, h('input', { type: 'text', value: meta.description || '', oninput: (e) => updateVarMeta(path, name, 'description', e.target.value) })),
+                    h('td', null, h('input', { type: 'text', value: meta.mock || '', oninput: (e) => updateVarMeta(path, name, 'mock', e.target.value) })),
+                    h('td', { style: 'width: 40px;' }, h('button', { class: 'btn-danger btn-small', text: '✕', title: 'Remove variable', onclick: () => removeVariable(path, name) }))
+                );
+            });
+
+            pane.append(h('div', { style: 'margin-top: 25px;' },
+                h('div', { class: 'section-title', style: 'font-size: 0.95rem;' },
+                    h('span', { text: 'Variables Meta' }),
+                    h('div', { class: 'button-row' },
+                        h('button', { class: 'btn-secondary', style: 'background:#0e639c;', text: '⚡ Auto-Detect Variables', onclick: () => autoDetectVariables(path) }),
+                        h('button', { class: 'btn-secondary', text: '+ Add Variable', onclick: () => openAddVariableModal(path) })
+                    )
+                ),
+                rows.length > 0
+                    ? h('table', { class: 'var-table' },
+                        h('thead', null, h('tr', null, h('th', { text: 'Var Name' }), h('th', { text: 'Description' }), h('th', { text: 'Mock Value' }), h('th', { text: '' }))),
+                        h('tbody', null, rows))
+                    : h('div', { class: 'muted', text: 'No variables declared for this entry.' })
+            ));
+        }
+
+        function problemRow(problem) {
+            return h('div', { class: `problem ${problem.level}` },
+                h('div', { class: 'problem-body' },
+                    h('span', { class: 'problem-path', text: pathLabel(problem.path), onclick: () => selectPath(problem.path) }),
+                    h('span', { text: problem.message })
+                ),
+                problem.fix ? h('button', { class: 'btn-secondary btn-small', text: problem.fix.label, onclick: () => applyFix(problem) }) : null
+            );
+        }
+
+        function applyFix(problem) {
+            problem.fix.run();
+            toast(`Fixed ${pathLabel(problem.path)}`, 'success', 1500);
+            changed({ structure: true });
+        }
+
+        function renderProblems() {
+            const pane = $('editorPane');
+            pane.innerHTML = '';
+
+            const counts = { all: state.problems.length, error: 0, warn: 0, info: 0 };
+            for (const p of state.problems) counts[p.level]++;
+
+            const fixable = state.problems.filter(p => p.fix && p.level === 'error');
+
+            pane.append(h('div', { class: 'section-title' },
+                h('span', { text: `Problems in ${state.currentLang.toUpperCase()}` }),
+                h('div', { class: 'button-row' },
+                    fixable.length > 0 ? h('button', { text: `Fix all ${fixable.length} errors`, onclick: () => {
+                        for (const problem of fixable) problem.fix.run();
+                        toast(`Fixed ${fixable.length} entries`, 'success');
+                        changed({ structure: true });
+                    } }) : null,
+                    h('button', { class: 'btn-secondary', text: 'Close', onclick: () => { state.view = 'entry'; renderMain(); renderTree(); } })
+                )
+            ));
+
+            const filterButton = (key, label) => h('button', {
+                class: `btn-secondary btn-small${state.problemFilter === key ? ' active' : ''}`,
+                text: `${label} (${counts[key]})`,
+                onclick: () => { state.problemFilter = key; renderProblems(); }
+            });
+            pane.append(h('div', { class: 'problem-filter' },
+                filterButton('all', 'All'), filterButton('error', 'Errors'), filterButton('warn', 'Warnings'), filterButton('info', 'Info')
+            ));
+
+            const visible = state.problems.filter(p => state.problemFilter === 'all' || p.level === state.problemFilter);
+            if (visible.length === 0) {
+                pane.append(h('div', { class: 'empty-state', style: 'height: 200px;', text: 'No problems found. ✨' }));
+                return;
+            }
+            pane.append(h('div', { class: 'problem-list' }, visible.map(problemRow)));
+        }
+
+        function updateVarMeta(path, name, prop, value) {
+            const item = getAt(lang(), path);
+            if (!isPlainObject(item)) return;
+            if (!isPlainObject(item[VARIABLES_KEY])) item[VARIABLES_KEY] = {};
+            if (!isPlainObject(item[VARIABLES_KEY][name])) item[VARIABLES_KEY][name] = {};
+            item[VARIABLES_KEY][name][prop] = value;
+            renderAvailableVariables();
+            changed();
+        }
+
+        function removeVariable(path, name) {
+            const item = getAt(lang(), path);
+            if (!isPlainObject(item) || !isPlainObject(item[VARIABLES_KEY])) return;
+            delete item[VARIABLES_KEY][name];
+            changed({ structure: true });
+        }
+
+        function addDetectedVariables(path) {
+            let item = getAt(lang(), path);
+            if (item === undefined) return 0;
+
+            if (typeof item === 'string') {
+                item = { [TYPE_KEY]: 'string', string: item };
+                setAt(lang(), path, item);
+            }
+
+            const found = extractVariables(item);
+            if (found.length === 0) return 0;
+
+            if (!isPlainObject(item[VARIABLES_KEY])) item[VARIABLES_KEY] = {};
+
+            let added = 0;
+            for (const name of found) {
+                if (findVariable(item[VARIABLES_KEY], name) === undefined) {
+                    item[VARIABLES_KEY][name] = {
+                        description: 'Auto-detected variable',
+                        mock: `[${name}]`
+                    };
+                    added++;
+                }
+            }
+            return added;
+        }
+
+        function autoDetectVariables(path) {
+            const item = getAt(lang(), path);
+            if (extractVariables(item).length === 0) {
+                toast('No variables in {varName} format were found in this entry.');
+                return;
+            }
+            const added = addDetectedVariables(path);
+            toast(added > 0 ? `Added ${added} variable(s) to metadata.` : 'All detected variables are already registered.', added > 0 ? 'success' : 'info');
+            changed({ structure: true });
+        }
+
+        function insertVariable(name) {
+            const field = state.lastField;
+            const token = `{${name}}`;
+            if (!field || !document.body.contains(field)) {
+                copyText(token);
+                return;
+            }
+            const start = field.selectionStart ?? field.value.length;
+            const end = field.selectionEnd ?? field.value.length;
+            field.value = field.value.slice(0, start) + token + field.value.slice(end);
+            field.focus();
+            field.setSelectionRange(start + token.length, start + token.length);
+            field.dispatchEvent(new Event('input'));
+        }
+
+        function renderAvailableVariables() {
+            const container = $('availVarsList');
+            container.innerHTML = '';
+
+            const item = previewItem();
+            const globals = globalVariables();
+            const locals = nodeVariables(item);
+            const names = [...new Set([...Object.keys(locals), ...Object.keys(globals)])];
+
+            if (names.length === 0) {
+                container.append(h('span', { class: 'muted', text: 'No variables available' }));
+                return;
+            }
+
+            for (const name of names) {
+                const isLocal = Object.prototype.hasOwnProperty.call(locals, name);
+                const meta = isLocal ? locals[name] : globals[name];
+                container.append(h('span', {
+                    class: `var-chip${isLocal ? '' : ' global'}`,
+                    text: `{${name}}`,
+                    title: `${isLocal ? 'Entry variable' : 'Global auto-fill variable'}${meta?.description ? `: ${meta.description}` : ''}`,
+                    onmousedown: (e) => e.preventDefault(),
+                    onclick: () => insertVariable(name)
+                }));
+            }
+        }
+
+        function formatTimestamp(seconds, style) {
+            const date = new Date(Number(seconds) * 1000);
+            if (Number.isNaN(date.getTime())) return seconds;
+            switch (style) {
+                case 't': return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                case 'T': return date.toLocaleTimeString();
+                case 'd': return date.toLocaleDateString();
+                case 'D': return date.toLocaleDateString([], { dateStyle: 'long' });
+                case 'F': return date.toLocaleString([], { dateStyle: 'full', timeStyle: 'short' });
+                case 'R': {
+                    const diff = (date.getTime() - Date.now()) / 1000;
+                    const units = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+                    const [unit, size] = units.find(([, s]) => Math.abs(diff) >= s) || units[units.length - 1];
+                    return new Intl.RelativeTimeFormat([], { numeric: 'auto' }).format(Math.round(diff / size), unit);
+                }
+                default: return date.toLocaleString([], { dateStyle: 'long', timeStyle: 'short' });
+            }
+        }
+
+        function renderInlineMarkdown(text) {
+            return text
+                .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/__(.+?)__/g, '<u>$1</u>')
+                .replace(/\*(?!\s)(.+?)\*/g, '<em>$1</em>')
+                .replace(/(^|[^\w])_(?!\s)(.+?)_(?=[^\w]|$)/g, '$1<em>$2</em>')
+                .replace(/~~(.+?)~~/g, '<s>$1</s>')
+                .replace(/\|\|(.+?)\|\|/g, '<span class="md-spoiler">$1</span>')
+                .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<span class="md-link">$1</span>')
+                .replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, '$1<span class="md-link">$2</span>')
+                .replace(/&lt;@&amp;(\d+)&gt;/g, '<span class="md-mention">@role</span>')
+                .replace(/&lt;@!?(\d+)&gt;/g, '<span class="md-mention">@user</span>')
+                .replace(/&lt;#(\d+)&gt;/g, '<span class="md-mention">#channel</span>')
+                .replace(/&lt;\/([\w -]+):\d+&gt;/g, '<span class="md-mention">/$1</span>')
+                .replace(/&lt;a?:(\w+):\d+&gt;/g, ':$1:')
+                .replace(/&lt;t:(-?\d+)(?::([tTdDfFR]))?&gt;/g, (_, seconds, style) => `<span class="md-timestamp">${escapeHtml(formatTimestamp(seconds, style))}</span>`);
+        }
+
+        function renderMarkdown(source, variables, { inline = false } = {}) {
+            const tokens = [];
+            const stash = (html) => `\u0000${tokens.push(html) - 1}\u0000`;
+
+            let text = escapeHtml(source || '').replace(VAR_REGEX, (match, rawName) => {
+                const name = rawName.trim();
+                const value = findVariable(variables, name);
+                if (value === undefined) return stash(`<span class="md-var-missing" title="No mock value">{${name}}</span>`);
+                return escapeHtml(String(value));
+            });
+
+            text = text.replace(/```(?:[\w+-]*\n)?([\s\S]*?)```/g, (_, code) => stash(`<div class="md-codeblock">${code.replace(/^\n|\n$/g, '')}</div>`));
+            text = text.replace(/`([^`\n]+)`/g, (_, code) => stash(`<code class="md-code">${code}</code>`));
+
+            const restore = (html) => html.replace(/\u0000(\d+)\u0000/g, (_, index) => tokens[Number(index)]);
+
+            if (inline) return restore(renderInlineMarkdown(text.replace(/\n/g, ' ')));
+
+            const html = text.split('\n').map(line => {
+                let match;
+                if ((match = line.match(/^### (.*)$/))) return `<div class="md-h3">${renderInlineMarkdown(match[1])}</div>`;
+                if ((match = line.match(/^## (.*)$/))) return `<div class="md-h2">${renderInlineMarkdown(match[1])}</div>`;
+                if ((match = line.match(/^# (.*)$/))) return `<div class="md-h1">${renderInlineMarkdown(match[1])}</div>`;
+                if ((match = line.match(/^-# (.*)$/))) return `<div class="md-sub">${renderInlineMarkdown(match[1])}</div>`;
+                if ((match = line.match(/^&gt; ?(.*)$/))) return `<div class="md-quote md-line">${renderInlineMarkdown(match[1])}</div>`;
+                if ((match = line.match(/^(\s*)[-*] (.*)$/))) return `<div class="md-list md-line" style="padding-left:${6 + match[1].length * 8}px">• ${renderInlineMarkdown(match[2])}</div>`;
+                if ((match = line.match(/^(\s*)(\d+)\. (.*)$/))) return `<div class="md-list md-line" style="padding-left:${6 + match[1].length * 8}px">${match[2]}. ${renderInlineMarkdown(match[3])}</div>`;
+                return `<div class="md-line">${renderInlineMarkdown(line)}</div>`;
+            }).join('');
+
+            return restore(html);
+        }
+
+        function previewMocks(item) {
+            const map = {};
+            for (const [name, meta] of Object.entries(globalVariables())) {
+                if (isPlainObject(meta) && meta.mock !== undefined && meta.mock !== '') map[name] = meta.mock;
+            }
+            for (const [name, meta] of Object.entries(nodeVariables(item))) {
+                if (isPlainObject(meta) && meta.mock !== undefined && meta.mock !== '') map[name] = meta.mock;
+            }
+            return map;
+        }
+
+        function messageShell(avatar, content) {
+            return h('div', { class: 'discord-message-container' },
+                h('div', { class: 'discord-avatar', text: avatar }),
+                h('div', { class: 'discord-message-body' },
+                    h('div', { class: 'discord-header' },
+                        h('span', { class: 'discord-bot-name', text: 'CodeZero' }),
+                        h('span', { class: 'discord-bot-tag', text: 'APP' }),
+                        h('span', { class: 'discord-timestamp', text: `Today at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` })
+                    ),
+                    content
+                )
+            );
+        }
+
+        function previewItem() {
+            if (state.view === 'translate') return translatePreviewItem();
+            if (state.view !== 'entry' || !state.selectedPath || !lang()) return undefined;
+            return getAt(lang(), state.selectedPath);
+        }
+
+        function renderPreview() {
+            const container = $('discordPreview');
+            container.innerHTML = '';
+
+            const item = previewItem();
+            if (item === undefined) {
+                container.append(h('div', { class: 'empty-state', style: 'height: 120px;', text: 'Select an embed or string to render a preview' }));
+                return;
+            }
+
+            const type = getNodeType(item);
+            const mocks = previewMocks(item);
+
+            if (type === 'discordEmbed') {
+                const title = typeof item.title === 'string' ? item.title : '';
+                const description = typeof item.description === 'string' ? item.description : '';
+                const card = h('div', { class: 'discord-embed-card' });
+                if (title.trim()) card.append(h('div', { class: 'discord-embed-title', html: renderMarkdown(title, mocks, { inline: true }) }));
+                if (description.trim()) card.append(h('div', { class: 'discord-embed-description', html: renderMarkdown(description, mocks) }));
+                if (!title.trim() && !description.trim()) card.append(h('div', { class: 'discord-empty-embed', text: 'Empty embed: Discord would reject this message.' }));
+                container.append(messageShell('CZ', card));
+            } else if (type === 'string') {
+                const raw = typeof item === 'string' ? item : (item.string || '');
+                container.append(messageShell('CZ', h('div', { class: 'discord-content', html: renderMarkdown(raw, mocks) })));
+            } else {
+                container.append(h('div', { class: 'empty-state', style: 'height: 120px;', text: 'Folder / Collection selected' }));
+            }
+        }
+
+        let modalHandler = null;
+
+        function openModal({ title, body = [], confirmText = 'OK', danger = false, onConfirm }) {
+            $('modalTitle').textContent = title;
+            const modalBody = $('modalBody');
+            modalBody.innerHTML = '';
+            modalBody.append(...[].concat(body).filter(Boolean));
+            $('modalError').textContent = '';
+            const confirmButton = $('modalConfirm');
+            confirmButton.textContent = confirmText;
+            confirmButton.className = danger ? 'btn-danger' : '';
+            modalHandler = onConfirm;
+            $('modal').classList.add('open');
+            const firstInput = modalBody.querySelector('input, select');
+            (firstInput || confirmButton).focus();
+            if (firstInput && firstInput.select) firstInput.select();
+        }
+
+        function closeModal() {
+            $('modal').classList.remove('open');
+            modalHandler = null;
+        }
+
+        function confirmModal() {
+            if (!modalHandler) return closeModal();
+            const error = modalHandler();
+            if (typeof error === 'string') {
+                $('modalError').textContent = error;
+                return;
+            }
+            closeModal();
+        }
+
+        function validateKey(key) {
+            if (!key) return 'Key name is required.';
+            if (key.includes('.')) return 'Key names cannot contain dots.';
+            if (key.startsWith('__')) return 'Keys starting with "__" are reserved.';
+            return null;
+        }
+
+        function newPayload(type) {
+            if (type === 'string') return { [TYPE_KEY]: 'string', string: 'New String Value' };
+            if (type === 'discordEmbed') return { [TYPE_KEY]: 'discordEmbed', title: 'New Title', description: 'New Description' };
+            return { [TYPE_KEY]: 'collection' };
+        }
+
+        function openNewEntryModal(basePath = null) {
+            let base = basePath;
+            if (!base && state.selectedPath) {
+                const selected = getAt(lang(), state.selectedPath);
+                base = getNodeType(selected) === 'collection' ? state.selectedPath : state.selectedPath.slice(0, -1);
+            }
+            const pathInput = h('input', { type: 'text', value: base && base.length ? `${pathLabel(base)}.` : '', placeholder: 'interaction.command.feature.myText' });
+            const typeSelect = h('select', null,
+                h('option', { value: 'string', text: 'Primitive String' }),
+                h('option', { value: 'discordEmbed', text: 'Discord Embed' }),
+                h('option', { value: 'collection', text: 'Collection / Folder' })
+            );
+
+            openModal({
+                title: 'Create New Language Key',
+                body: [
+                    h('div', { class: 'form-group' }, h('label', { text: 'Key Path (dot notation)' }), pathInput),
+                    h('div', { class: 'form-group' }, h('label', { text: 'Entry Type' }), typeSelect)
+                ],
+                confirmText: 'Create Key',
+                onConfirm: () => {
+                    const keys = pathInput.value.trim().split('.').map(k => k.trim());
+                    for (const key of keys) {
+                        const error = validateKey(key);
+                        if (error) return error;
+                    }
+                    if (getAt(lang(), keys) !== undefined) return `"${keys.join('.')}" already exists.`;
+
+                    let current = lang();
+                    for (const key of keys.slice(0, -1)) {
+                        if (current[key] === undefined) {
+                            current[key] = newPayload('collection');
+                        } else if (getNodeType(current[key]) !== 'collection' || !isObject(current[key])) {
+                            return `"${key}" is not a collection, cannot add keys inside it.`;
+                        }
+                        current = current[key];
+                    }
+                    current[keys[keys.length - 1]] = newPayload(typeSelect.value);
+
+                    state.selectedPath = keys;
+                    expandTo(keys);
+                    if (typeSelect.value === 'collection') state.expanded.add(pathId(keys));
+                    state.view = 'entry';
+                    changed({ structure: true });
+                }
+            });
+        }
+
+        function openRenameModal(path) {
+            const oldKey = path[path.length - 1];
+            const parent = getAt(lang(), path.slice(0, -1));
+            if (Array.isArray(parent)) {
+                toast('List items cannot be renamed.', 'error');
+                return;
+            }
+            const input = h('input', { type: 'text', value: oldKey });
+
+            openModal({
+                title: `Rename "${pathLabel(path)}"`,
+                body: h('div', { class: 'form-group' }, h('label', { text: 'New key name' }), input),
+                confirmText: 'Rename',
+                onConfirm: () => {
+                    const newKey = input.value.trim();
+                    const error = validateKey(newKey);
+                    if (error) return error;
+                    if (newKey === oldKey) return;
+                    if (Object.prototype.hasOwnProperty.call(parent, newKey)) return `"${newKey}" already exists here.`;
+
+                    rebuildObject(parent, entries => entries.map(([key, value]) => [key === oldKey ? newKey : key, value]));
+
+                    const newPath = [...path.slice(0, -1), newKey];
+                    state.expanded = new Set([...state.expanded].map(id => {
+                        const expandedPath = JSON.parse(id);
+                        const isInside = expandedPath.length >= path.length && path.every((key, i) => expandedPath[i] === key);
+                        return isInside ? pathId([...newPath, ...expandedPath.slice(path.length)]) : id;
+                    }));
+                    state.selectedPath = newPath;
+                    changed({ structure: true });
+                }
+            });
+        }
+
+        function duplicateEntry(path) {
+            const parent = getAt(lang(), path.slice(0, -1));
+            const key = path[path.length - 1];
+            if (Array.isArray(parent)) {
+                parent.splice(Number(key) + 1, 0, clone(parent[key]));
+                state.selectedPath = [...path.slice(0, -1), String(Number(key) + 1)];
+                changed({ structure: true });
+                return;
+            }
+            let newKey = `${key}-copy`;
+            for (let i = 2; Object.prototype.hasOwnProperty.call(parent, newKey); i++) newKey = `${key}-copy${i}`;
+
+            rebuildObject(parent, entries => entries.flatMap(([k, value]) => k === key ? [[k, value], [newKey, clone(value)]] : [[k, value]]));
+            state.selectedPath = [...path.slice(0, -1), newKey];
+            toast(`Duplicated as "${newKey}"`, 'success', 1500);
+            changed({ structure: true });
+        }
+
+        function confirmDelete(path) {
+            openModal({
+                title: 'Delete entry',
+                body: h('div', { class: 'modal-message', text: `Delete "${pathLabel(path)}" from ${state.currentLang.toUpperCase()}? It is only removed from the file when you save.` }),
+                confirmText: 'Delete',
+                danger: true,
+                onConfirm: () => {
+                    deleteAt(lang(), path);
+                    state.selectedPath = path.length > 1 ? path.slice(0, -1) : null;
+                    changed({ structure: true });
+                }
+            });
+        }
+
+        function openAddVariableModal(path) {
+            const nameInput = h('input', { type: 'text', placeholder: 'teamId' });
+            openModal({
+                title: 'Add Variable',
+                body: h('div', { class: 'form-group' }, h('label', { text: 'Variable name' }), nameInput),
+                confirmText: 'Add',
+                onConfirm: () => {
+                    const name = nameInput.value.trim();
+                    if (!name) return 'Variable name is required.';
+                    if (/[{}]/.test(name)) return 'Do not include the curly braces.';
+
+                    let item = getAt(lang(), path);
+                    if (typeof item === 'string') {
+                        item = { [TYPE_KEY]: 'string', string: item };
+                        setAt(lang(), path, item);
+                    }
+                    if (!isPlainObject(item)) return 'This entry cannot have variables.';
+                    if (!isPlainObject(item[VARIABLES_KEY])) item[VARIABLES_KEY] = {};
+                    if (findVariable(item[VARIABLES_KEY], name) !== undefined) return `{${name}} is already declared.`;
+                    item[VARIABLES_KEY][name] = { description: '', mock: 'Sample' };
+                    changed({ structure: true });
+                }
+            });
+        }
+
+        function translationTargets() {
+            const ref = referenceLang();
+            return Object.keys(state.languages).filter(name => name !== ref);
+        }
+
+        function languageDisplayName(name) {
+            const meta = state.languages[name]?.meta;
+            return (typeof meta?.language === 'string' && meta.language) || name;
+        }
+
+        function translationCommands() {
+            const interaction = state.languages[referenceLang()]?.interaction;
+            if (!isPlainObject(interaction)) return [];
+            return Object.keys(interaction).filter(key => !key.startsWith('__') && isObject(interaction[key]));
+        }
+
+        function translatableRows(command) {
+            const ref = state.languages[referenceLang()];
+            const rows = [];
+            const walk = (obj, path) => {
+                for (const key of Object.keys(obj)) {
+                    if (key.startsWith('__')) continue;
+                    const entryPath = [...path, key];
+                    const value = obj[key];
+                    const type = getNodeType(value);
+                    const relative = entryPath.slice(2).join('.');
+                    if (type === 'collection' && isObject(value)) {
+                        walk(value, entryPath);
+                    } else if (typeof value === 'string') {
+                        if (value.trim()) rows.push({ key: relative, entryPath, field: null, source: value });
+                    } else if (isPlainObject(value)) {
+                        for (const field of ['title', 'description', 'string']) {
+                            if (typeof value[field] === 'string' && value[field].trim()) {
+                                rows.push({ key: `${relative}.${field}`, entryPath, field, source: value[field] });
+                            }
+                        }
+                    }
+                }
+            };
+            const node = getAt(ref, ['interaction', command]);
+            if (isObject(node)) walk(node, ['interaction', command]);
+            return rows;
+        }
+
+        function targetText(row, targetLang = state.translate.lang) {
+            const entry = getAt(state.languages[targetLang], row.entryPath);
+            if (row.field === null) {
+                if (typeof entry === 'string') return entry;
+                return isPlainObject(entry) && typeof entry.string === 'string' ? entry.string : undefined;
+            }
+            return isPlainObject(entry) && typeof entry[row.field] === 'string' ? entry[row.field] : undefined;
+        }
+
+        function rowStatus(row, targetLang = state.translate.lang) {
+            const text = targetText(row, targetLang);
+            if (text === undefined || !text.trim()) return 'missing';
+            if (text === row.source) return 'same';
+            return 'done';
+        }
+
+        function ensureTargetCommand(targetLang, command) {
+            const target = state.languages[targetLang];
+            const ref = state.languages[referenceLang()];
+            if (!isPlainObject(target.interaction)) {
+                target.interaction = isPlainObject(ref.interaction) && ref.interaction[TYPE_KEY] ? { [TYPE_KEY]: ref.interaction[TYPE_KEY] } : {};
+            }
+            if (target.interaction[command] === undefined) {
+                target.interaction[command] = clone(ref.interaction[command]);
+            }
+        }
+
+        function ensureTargetEntry(targetLang, entryPath) {
+            const target = state.languages[targetLang];
+            const ref = state.languages[referenceLang()];
+            for (let i = 3; i <= entryPath.length; i++) {
+                const partial = entryPath.slice(0, i);
+                if (getAt(target, partial) === undefined) {
+                    setAt(target, partial, clone(getAt(ref, partial)));
+                    return;
+                }
+            }
+        }
+
+        function writeTranslation(row, text, targetLang = state.translate.lang) {
+            const command = row.entryPath[1];
+            ensureTargetCommand(targetLang, command);
+            ensureTargetEntry(targetLang, row.entryPath);
+
+            const target = state.languages[targetLang];
+            const entry = getAt(target, row.entryPath);
+            if (row.field === null) {
+                if (isPlainObject(entry)) entry.string = text;
+                else setAt(target, row.entryPath, text);
+            } else if (isPlainObject(entry)) {
+                entry[row.field] = text;
+            }
+        }
+
+        function translatePreviewItem() {
+            const tr = state.translate;
+            if (!tr.command || !tr.previewKey || !tr.lang) return undefined;
+            const row = translatableRows(tr.command).find(r => r.key === tr.previewKey);
+            if (!row) return undefined;
+
+            const base = getAt(state.languages[tr.lang], row.entryPath) ?? getAt(state.languages[referenceLang()], row.entryPath);
+            if (base === undefined) return undefined;
+
+            let item = clone(base);
+            for (const other of translatableRows(tr.command)) {
+                if (pathId(other.entryPath) !== pathId(row.entryPath)) continue;
+                const suggestion = tr.suggestions[other.key];
+                if (suggestion === undefined) continue;
+                if (other.field === null) {
+                    if (isPlainObject(item)) item.string = suggestion;
+                    else item = suggestion;
+                } else if (isPlainObject(item)) {
+                    item[other.field] = suggestion;
+                }
+            }
+            return item;
+        }
+
+        function resetTranslationState() {
+            const tr = state.translate;
+            tr.controller?.abort();
+            tr.busy = false;
+            tr.progress = '';
+            tr.controller = null;
+            tr.suggestions = {};
+            tr.warnings = {};
+            tr.selected = new Set();
+            tr.previewKey = null;
+        }
+
+        function openTranslate() {
+            const targets = translationTargets();
+            if (!state.translate.lang || !targets.includes(state.translate.lang)) {
+                state.translate.lang = targets.includes('de') ? 'de' : (targets[0] || null);
+            }
+            state.view = 'translate';
+            renderMain();
+            renderTree();
+        }
+
+        function openCreateLanguageModal() {
+            const codeInput = h('input', { type: 'text', value: 'de', placeholder: 'de' });
+            const nameInput = h('input', { type: 'text', value: 'german', placeholder: 'german' });
+            const localeInput = h('input', { type: 'text', value: 'de-DE', placeholder: 'de-DE' });
+
+            openModal({
+                title: 'Create Language',
+                body: [
+                    h('div', { class: 'modal-message', text: 'The file name must match the language in config.json "languageRoles" (for example "de").' }),
+                    h('div', { class: 'form-group' }, h('label', { text: 'File / language code' }), codeInput),
+                    h('div', { class: 'form-group' }, h('label', { text: 'Language name (used for the AI prompt)' }), nameInput),
+                    h('div', { class: 'form-group' }, h('label', { text: 'Locale' }), localeInput)
+                ],
+                confirmText: 'Create',
+                onConfirm: () => {
+                    const code = codeInput.value.trim();
+                    if (!/^[a-zA-Z0-9_-]+$/.test(code)) return 'Use only letters, numbers, "-" and "_".';
+                    if (state.languages[code]) return `${code}.json already exists.`;
+                    if (state.loadErrors[code]) return `${code}.json exists but cannot be parsed.`;
+
+                    const ref = state.languages[referenceLang()] || {};
+                    const meta = clone(isPlainObject(ref.meta) ? ref.meta : {});
+                    meta.language = nameInput.value.trim() || code;
+                    meta.languageShort = code;
+                    meta.locale = localeInput.value.trim() || code;
+
+                    const data = { meta };
+                    for (const key of Object.keys(ref)) {
+                        if (key === 'meta') continue;
+                        data[key] = isPlainObject(ref[key]) && ref[key][TYPE_KEY] ? { [TYPE_KEY]: ref[key][TYPE_KEY] } : {};
+                    }
+
+                    state.languages[code] = data;
+                    state.translate.lang = code;
+                    resetTranslationState();
+                    renderLanguageSelect();
+                    refreshStatus();
+                    renderMain();
+                    toast(`${code}.json created. It is written to disk when you save.`, 'success', 4000);
+                }
+            });
+        }
+
+        async function runTranslation(mode) {
+            const tr = state.translate;
+            if (tr.busy || !tr.command || !tr.lang) return;
+
+            const rows = translatableRows(tr.command);
+            const pick = mode === 'all' ? rows : rows.filter(row => rowStatus(row) !== 'done');
+            if (pick.length === 0) {
+                toast('Everything in this command is already translated.');
+                return;
+            }
+
+            const batches = [];
+            for (let i = 0; i < pick.length; i += 40) batches.push(pick.slice(i, i + 40));
+
+            tr.busy = true;
+            tr.controller = new AbortController();
+            const command = tr.command;
+            const targetLang = tr.lang;
+            let translated = 0;
+
+            try {
+                for (let i = 0; i < batches.length; i++) {
+                    tr.progress = `Translating ${pick.length} text${pick.length === 1 ? '' : 's'} of /${command}${batches.length > 1 ? ` (part ${i + 1}/${batches.length})` : ''}…`;
+                    renderMain();
+
+                    const res = await fetch('/api/translate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: tr.controller.signal,
+                        body: JSON.stringify({
+                            targetLanguage: languageDisplayName(targetLang),
+                            command,
+                            entries: Object.fromEntries(batches[i].map(row => [row.key, row.source]))
+                        })
+                    });
+                    const result = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(result.error || `HTTP ${res.status}`);
+
+                    if (tr.command !== command || tr.lang !== targetLang) return;
+
+                    for (const [key, text] of Object.entries(result.translations || {})) {
+                        tr.suggestions[key] = text;
+                        tr.selected.add(key);
+                        translated++;
+                    }
+                    for (const [key, warning] of Object.entries(result.warnings || {})) {
+                        tr.warnings[key] = warning;
+                        if (warning.startsWith('Placeholders')) tr.selected.delete(key);
+                    }
+                }
+                if (!tr.previewKey) tr.previewKey = Object.keys(tr.suggestions)[0] || null;
+                toast(`Got ${translated} suggestion${translated === 1 ? '' : 's'}. Review them and click "Apply selected".`, 'success', 4000);
+            } catch (err) {
+                if (err.name === 'AbortError') toast('Translation cancelled.');
+                else toast(`Translation failed: ${err.message}`, 'error', 6000);
+            } finally {
+                tr.busy = false;
+                tr.progress = '';
+                tr.controller = null;
+                if (state.view === 'translate') renderMain();
+            }
+        }
+
+        function applySuggestions(keys) {
+            const tr = state.translate;
+            const rows = translatableRows(tr.command);
+            let applied = 0;
+            for (const row of rows) {
+                if (!keys.includes(row.key) || tr.suggestions[row.key] === undefined) continue;
+                writeTranslation(row, tr.suggestions[row.key]);
+                delete tr.suggestions[row.key];
+                delete tr.warnings[row.key];
+                tr.selected.delete(row.key);
+                applied++;
+            }
+            if (applied > 0) toast(`Applied ${applied} translation${applied === 1 ? '' : 's'} to ${tr.lang.toUpperCase()}. Save to write the file.`, 'success');
+            refreshStatus();
+            renderMain();
+        }
+
+        function commandProgress(command) {
+            const rows = translatableRows(command);
+            const done = rows.filter(row => rowStatus(row) === 'done').length;
+            const same = rows.filter(row => rowStatus(row) === 'same').length;
+            return { done, same, total: rows.length };
+        }
+
+        function renderTranslate() {
+            const pane = $('editorPane');
+            pane.innerHTML = '';
+            const tr = state.translate;
+            const ref = referenceLang();
+            const targets = translationTargets();
+
+            const langPicker = h('select', { onchange: (e) => { tr.lang = e.target.value; resetTranslationState(); renderMain(); } },
+                targets.map(name => h('option', { value: name, text: `${name.toUpperCase()} (${languageDisplayName(name)})` }))
+            );
+            if (tr.lang) langPicker.value = tr.lang;
+
+            pane.append(h('div', { class: 'section-title' },
+                h('span', { text: `AI Translation ${ref ? `from ${ref.toUpperCase()}` : ''}` }),
+                h('div', { class: 'button-row' },
+                    h('button', { class: 'btn-secondary', text: 'Close', onclick: () => { resetTranslationState(); state.view = 'entry'; renderMain(); renderTree(); } })
+                )
+            ));
+
+            if (!state.ai.enabled) {
+                pane.append(h('div', { class: 'banner', style: 'margin-bottom: 12px; border-radius: 4px;', text: 'AI is disabled: MXI_AI_TOKEN is missing in .env. Restart the editor after adding it.' }));
+            }
+
+            pane.append(h('div', { class: 'tr-toolbar' },
+                h('span', { class: 'muted', text: 'Target language:' }),
+                targets.length > 0 ? langPicker : h('span', { class: 'muted', text: 'none yet' }),
+                h('button', { class: 'btn-secondary', text: '+ Create language', onclick: openCreateLanguageModal }),
+                h('span', { class: 'spacer' }),
+                state.ai.model ? h('span', { class: 'muted', text: `Model: ${state.ai.model}` }) : null
+            ));
+
+            if (!tr.lang) {
+                pane.append(h('div', { class: 'empty-state', style: 'height: 200px;', text: 'Create a target language (for example "de") to start translating.' }));
+                return;
+            }
+
+            if (!tr.command) {
+                const commands = translationCommands();
+                pane.append(h('div', { class: 'muted', style: 'margin-bottom: 10px;', text: `Pick a command to translate into ${languageDisplayName(tr.lang)}. One command is sent to the AI at a time.` }));
+                pane.append(h('div', { class: 'tr-command-grid' }, commands.map(command => {
+                    const { done, same, total } = commandProgress(command);
+                    const percent = total ? Math.round(done / total * 100) : 100;
+                    return h('div', { class: 'tr-command', onclick: () => { resetTranslationState(); tr.command = command; renderMain(); } },
+                        h('span', { class: 'tr-command-name', text: `/${command}` }),
+                        h('div', { class: 'tr-progress' }, h('div', { style: `width: ${percent}%` })),
+                        h('span', { class: 'tr-progress-text', text: total ? `${done} / ${total} translated${same ? ` · ${same} same as ${(ref || '').toUpperCase()}` : ''}` : 'no texts' })
+                    );
+                })));
+                return;
+            }
+
+            const rows = translatableRows(tr.command);
+            const open = rows.filter(row => rowStatus(row) !== 'done').length;
+            const suggestionKeys = Object.keys(tr.suggestions);
+            const selectedKeys = suggestionKeys.filter(key => tr.selected.has(key));
+
+            pane.append(h('div', { class: 'tr-toolbar' },
+                h('button', { class: 'btn-secondary', text: '← All commands', disabled: tr.busy, onclick: () => { resetTranslationState(); tr.command = null; renderMain(); } }),
+                h('span', { class: 'tr-command-name', style: 'color: var(--text-bright); font-weight: 600;', text: `/${tr.command} → ${tr.lang.toUpperCase()}` }),
+                h('span', { class: 'spacer' }),
+                tr.busy
+                    ? h('button', { class: 'btn-danger', text: 'Cancel', onclick: () => tr.controller?.abort() })
+                    : [
+                        h('button', { text: `✨ Translate open (${open})`, disabled: !state.ai.enabled || open === 0, onclick: () => runTranslation('open') }),
+                        h('button', { class: 'btn-secondary', text: 'Re-translate all', disabled: !state.ai.enabled || rows.length === 0, onclick: () => runTranslation('all') })
+                    ],
+                suggestionKeys.length > 0 && !tr.busy ? h('button', { class: 'btn-save', text: `Apply selected (${selectedKeys.length})`, disabled: selectedKeys.length === 0, onclick: () => applySuggestions(selectedKeys) }) : null
+            ));
+
+            if (tr.busy) {
+                pane.append(h('div', { class: 'tr-busy' }, h('div', { class: 'spinner' }), h('span', { text: tr.progress || 'Translating…' })));
+            }
+
+            if (rows.length === 0) {
+                pane.append(h('div', { class: 'empty-state', style: 'height: 160px;', text: 'This command has no texts.' }));
+                return;
+            }
+
+            pane.append(h('div', { class: 'tr-rows' }, rows.map(row => {
+                const status = rowStatus(row);
+                const suggestion = tr.suggestions[row.key];
+                const warning = tr.warnings[row.key];
+                const current = targetText(row) ?? '';
+
+                const currentArea = h('textarea', {
+                    value: current,
+                    placeholder: 'Not translated yet',
+                    onfocus: () => { tr.previewKey = row.key; renderPreview(); },
+                    onchange: (e) => {
+                        writeTranslation(row, e.target.value);
+                        refreshStatus();
+                        renderMain();
+                    }
+                });
+
+                const suggestionBox = suggestion === undefined ? null : h('div', { class: 'tr-suggestion' },
+                    h('div', { class: 'tr-suggestion-head' },
+                        h('input', {
+                            type: 'checkbox',
+                            checked: tr.selected.has(row.key),
+                            style: 'width: auto;',
+                            onchange: (e) => { if (e.target.checked) tr.selected.add(row.key); else tr.selected.delete(row.key); renderMain(); }
+                        }),
+                        h('span', { class: 'tr-col-label', style: 'margin: 0; flex: 1;', text: 'AI suggestion' }),
+                        h('button', { class: 'btn-small', text: 'Use', onclick: () => applySuggestions([row.key]) }),
+                        h('button', { class: 'btn-secondary btn-small', text: 'Discard', onclick: () => { delete tr.suggestions[row.key]; delete tr.warnings[row.key]; tr.selected.delete(row.key); renderMain(); } })
+                    ),
+                    h('textarea', {
+                        value: suggestion,
+                        onfocus: () => { tr.previewKey = row.key; renderPreview(); },
+                        oninput: (e) => { tr.suggestions[row.key] = e.target.value; tr.previewKey = row.key; renderPreview(); }
+                    }),
+                    warning ? h('div', { class: 'tr-warning', text: `⚠ ${warning}` }) : null
+                );
+
+                const card = h('div', { class: `tr-row${tr.previewKey === row.key ? ' previewing' : ''}` },
+                    h('div', { class: 'tr-row-head', title: 'Show in preview', onclick: () => { tr.previewKey = row.key; renderMain(); } },
+                        h('span', { class: 'tr-key', text: row.key }),
+                        h('span', { class: `tr-status ${status}`, text: status === 'same' ? 'same as EN' : status })
+                    ),
+                    h('div', { class: 'tr-grid' },
+                        h('div', null, h('div', { class: 'tr-col-label', text: (ref || '').toUpperCase() }), h('div', { class: 'tr-source', text: row.source })),
+                        h('div', null, h('div', { class: 'tr-col-label', text: tr.lang.toUpperCase() }), currentArea)
+                    ),
+                    suggestionBox
+                );
+
+                requestAnimationFrame(() => card.querySelectorAll('textarea').forEach(autoGrow));
+                return card;
+            })));
+        }
+
+        async function saveAll() {
+            const dirty = Object.keys(state.languages).filter(isDirty);
+            if (dirty.length === 0) {
+                toast('No changes to save.');
+                return;
+            }
+
+            const payload = Object.fromEntries(dirty.map(name => [name, state.languages[name]]));
+            const button = $('btnSave');
+            button.disabled = true;
+
+            try {
+                const res = await fetch('/api/languages', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(result.error || `HTTP ${res.status}`);
+
+                for (const name of dirty) state.snapshots[name] = JSON.stringify(state.languages[name]);
+                refreshStatus();
+                toast(result.written?.length ? `Saved ${result.written.map(n => `${n}.json`).join(', ')} 🚀` : 'Files already up to date.', 'success');
+            } catch (err) {
+                toast(`Saving failed: ${err.message}`, 'error', 6000);
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function reloadFromDisk() {
+            const run = () => fetchLanguages()
+                .then(() => toast('Reloaded from disk.', 'success', 1500))
+                .catch(err => toast(err.message, 'error'));
+
+            if (!anyDirty()) return run();
+
+            openModal({
+                title: 'Discard unsaved changes?',
+                body: h('div', { class: 'modal-message', text: 'Reloading replaces your unsaved changes with the files on disk.' }),
+                confirmText: 'Discard & Reload',
+                danger: true,
+                onConfirm: () => { run(); }
+            });
+        }
+
+        $('langSelect').addEventListener('change', (e) => {
+            state.currentLang = e.target.value;
+            state.lastField = null;
+            refreshStatus();
+            renderMain();
+        });
+
+        let searchTimer = null;
+        $('searchInput').addEventListener('input', (e) => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                state.filter = e.target.value;
+                renderTree();
+            }, 120);
+        });
+
+        $('btnNew').addEventListener('click', () => openNewEntryModal());
+        $('btnSave').addEventListener('click', saveAll);
+        $('btnReload').addEventListener('click', reloadFromDisk);
+        $('btnTranslate').addEventListener('click', () => {
+            if (state.view === 'translate') {
+                resetTranslationState();
+                state.view = 'entry';
+                renderMain();
+                renderTree();
+            } else {
+                openTranslate();
+            }
+        });
+        $('btnProblems').addEventListener('click', () => {
+            state.view = state.view === 'problems' ? 'entry' : 'problems';
+            collectProblems();
+            renderMain();
+            renderTree();
+        });
+
+        $('modalCancel').addEventListener('click', closeModal);
+        $('modalConfirm').addEventListener('click', confirmModal);
+        $('modal').addEventListener('mousedown', (e) => { if (e.target === $('modal')) closeModal(); });
+
+        document.addEventListener('keydown', (e) => {
+            const modalOpen = $('modal').classList.contains('open');
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                if (!modalOpen) saveAll();
+                return;
+            }
+            if (modalOpen) {
+                if (e.key === 'Escape') closeModal();
+                if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                    e.preventDefault();
+                    confirmModal();
+                }
+                return;
+            }
+            const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+            if (e.key === '/' && !typing) {
+                e.preventDefault();
+                $('searchInput').focus();
+            }
+            if (e.key === 'Escape' && document.activeElement === $('searchInput')) {
+                $('searchInput').value = '';
+                state.filter = '';
+                renderTree();
+                $('searchInput').blur();
+            }
+        });
+
+        window.addEventListener('beforeunload', (e) => {
+            if (anyDirty()) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        fetch('/api/ai', { cache: 'no-store' })
+            .then(res => res.json())
+            .then(ai => { state.ai = { enabled: !!ai.enabled, model: ai.model || '' }; if (state.view === 'translate') renderMain(); })
+            .catch(() => {});
+
+        fetchLanguages().catch(err => {
+            $('editorPane').innerHTML = '';
+            $('editorPane').append(h('div', { class: 'empty-state', text: `Could not load languages: ${err.message}` }));
+        });
+    </script>
+</body>
+</html>

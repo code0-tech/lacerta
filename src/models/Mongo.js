@@ -141,6 +141,39 @@ class Mongo {
         }
     }
 
+    async findOneAndUpdate(where, query = {}, update = {}, options = {}) {
+        try {
+            const col = await this._getWhere(where);
+            const result = await col.findOneAndUpdate(query, update, options);
+            if (this._shouldLog(where)) {
+                console.log(`[MongoDB::Main] FindOneAndUpdate: ${JSON.stringify(query)} @${where.db}.${where.t} (${result ? 'Found' : 'Not Found'})`, CONSOLE.GOOD);
+            }
+            return result;
+        } catch (error) {
+            console.error('Error findOneAndUpdate document:', error);
+            throw error;
+        }
+    }
+
+    async countDocuments(where, query = {}) {
+        try {
+            const col = await this._getWhere(where);
+            const result = await col.countDocuments(query);
+            if (this._shouldLog(where)) {
+                console.log(`[MongoDB::Main] CountDocuments: ${JSON.stringify(query)} @${where.db}.${where.t} (${result})`, CONSOLE.GOOD);
+            }
+            return result;
+        } catch (error) {
+            console.error('Error counting documents:', error);
+            throw error;
+        }
+    }
+
+    async createIndex(where, spec, options = {}) {
+        const col = await this._getWhere(where);
+        return await col.createIndex(spec, options);
+    }
+
     async deleteOne(where, query) {
         try {
             const col = await this._getWhere(where);

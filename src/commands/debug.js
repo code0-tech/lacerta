@@ -8,8 +8,12 @@ const { Mongo, ENUMS } = require('../models/Mongo');
 const DcButtons = require("../singleton/DcButtons");
 const config = require('./../../config.json');
 const DC = require('./../singleton/DC');
+const { buildYearReview, postYearReview } = require('../dc-guild/year-review');
 
 const MongoDb = new Mongo();
+
+const MAX_SELECT_OPTIONS = 25;
+const MAX_USER_LIST_CHARS = 3500;
 
 const data = new SlashCommandBuilder()
     .setName('debug')
@@ -28,66 +32,95 @@ const data = new SlashCommandBuilder()
                 { name: '[Client] => Display current session time', value: 'clientSessionTime' },
                 { name: '[MongoDB] => Compare MongoDb users with Discord Members', value: 'mongoLeftUsers' },
                 { name: '[MongoDB] => Create todays githubcommits Chart', value: 'chartFromGithubTotalCommits' },
-                { name: '[DC.Server] => Show Bots roles/channels config', value: 'pingAllDiscordServerConfigs' }
+                { name: '[DC.Server] => Show Bots roles/channels config', value: 'pingAllDiscordServerConfigs' },
+                { name: '[YearReview] => Preview year review (only you)', value: 'yearReviewPreview' },
+                { name: '[YearReview] => Post year review to the channel now', value: 'yearReviewPost' }
             ))
+    .addIntegerOption(option =>
+        option.setName('year')
+            .setDescription('Year for the year review actions (default: current year, in January last year).')
+            .setDescriptionLocalizations({
+                de: 'Jahr für die Jahresrückblick Aktionen (Standard: aktuelles Jahr, im Januar letztes Jahr).',
+            })
+            .setMinValue(2023)
+            .setMaxValue(2100)
+            .setRequired(false))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
 
 
+const reviewYear = (interaction) => {
+    const now = new Date();
+    return interaction.options.getInteger('year') ?? (now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear());
+};
+
 const debugs = {
-    async mongoLeftUsers(interaction, client, guild, member, Lang) {
-        const updateSearchingEmbed = (totaluser = 0, checked = 0, found = 0) => {
-            new Embed()
-                .setColor(COLOR.INFO)
-                .addLangContext(Lang.embed('mongo-left-users-loading', { totaluser, checked, found }))
+    async yearReviewPreview(interaction, client) {
+        const year = reviewYear(interaction);
+
+        await new Embed()
+            .setTitle(`⏳ Building CodeZero Rewind ${year}...`)
+            .setDescription('Collecting Discord stats and asking GitHub, this can take up to a minute.')
+            .setColor(COLOR.IN_PROGRESS)
+            .interactionResponse(interaction);
+
+        try {
+            const review = await buildYearReview(client, year, { refresh: true });
+            await interaction.editReply({ embeds: review.embeds, files: review.files });
+        } catch (err) {
+            await new Embed()
+                .setTitle('Year review failed')
+                .setDescription(`\`${err?.message}\``)
+                .setColor(COLOR.DANGER)
                 .interactionResponse(interaction);
         }
+    },
 
-        updateSearchingEmbed();
+    async yearReviewPost(interaction, client) {
+        const year = reviewYear(interaction);
 
-        const pipeline = [
-            {
-                $project: {
-                    id: 1,
-                    _id: 1
-                }
-            }
-        ]
+        await new Embed()
+            .setTitle(`⏳ Posting CodeZero Rewind ${year}...`)
+            .setDescription('Building the review and sending it to the year review channel.')
+            .setColor(COLOR.IN_PROGRESS)
+            .interactionResponse(interaction);
 
-        const userIds = await MongoDb.aggregate(ENUMS.DCB.USERS, pipeline);
-
-        let checked = 0;
-        let found = 0;
-
-        updateSearchingEmbed(userIds.length, checked, found);
-
-        const interval = setInterval(() => updateSearchingEmbed(userIds.length, checked, found), 2000);
-
-        let usersLeft = [];
-
-        for (let i = 0; i < userIds.length; i++) {
-            const userPacket = userIds[i];
-            const result = await DC.memberById(userPacket.id, guild);
-            if (!result) {
-                usersLeft.push(userPacket.id);
-                found++;
-            }
-            checked++;
+        try {
+            const { channel, message, githubFailed } = await postYearReview(client, year);
+            await new Embed()
+                .setTitle(`Posted CodeZero Rewind ${year}`)
+                .setDescription(`Sent to ${DC.mentionChannel(channel.id)}: ${message.url}${githubFailed ? '\n\n⚠️ GitHub data could not be loaded, the GitHub part shows an error.' : ''}`)
+                .setColor(githubFailed ? COLOR.WARNING : COLOR.SUCCESS)
+                .interactionResponse(interaction);
+        } catch (err) {
+            await new Embed()
+                .setTitle('Posting the year review failed')
+                .setDescription(`\`${err?.message}\``)
+                .setColor(COLOR.DANGER)
+                .interactionResponse(interaction);
         }
+    },
 
-        clearInterval(interval);
+    async mongoLeftUsers(interaction, client, guild, member, Lang) {
+        await new Embed()
+            .setColor(COLOR.INFO)
+            .addLangContext(Lang.embed('mongo-left-users-loading', { totaluser: 0, checked: 0, found: 0 }))
+            .interactionResponse(interaction);
 
-        const selectMenuOptions = usersLeft.map((userId, index) => ({
+        const userIds = await MongoDb.aggregate(ENUMS.DCB.USERS, [
+            { $project: { id: 1, _id: 0 } }
+        ]);
+
+        const members = await guild.members.fetch();
+
+        const usersLeft = userIds
+            .map(userPacket => userPacket.id)
+            .filter(userId => !members.has(userId));
+
+        const selectMenuOptions = usersLeft.slice(0, MAX_SELECT_OPTIONS).map(userId => ({
             label: `${userId}`,
             description: `${Lang.string('texts.remove')} ${userId}`,
             value: `${userId}`
         }));
-
-        const selectMenu = new StringSelectMenuBuilder()
-            .setCustomId(DcButtons.createString('debug', { type: 'removefromDB' }))
-            .setPlaceholder(Lang.string('texts.left-user-remove'))
-            .addOptions(selectMenuOptions);
-
-        const rowWithSelectMenu = new ActionRowBuilder().addComponents(selectMenu);
 
         const button = new ButtonBuilder()
             .setCustomId(DcButtons.createString('debug', { type: 'mongoLeftUsers' }))
@@ -96,13 +129,35 @@ const debugs = {
 
         const rowWithReloadButton = new ActionRowBuilder().addComponents(button);
 
+        const components = [rowWithReloadButton];
+
+        if (selectMenuOptions.length > 0) {
+            const selectMenu = new StringSelectMenuBuilder()
+                .setCustomId(DcButtons.createString('debug', { type: 'removefromDB' }))
+                .setPlaceholder(Lang.string('texts.left-user-remove'))
+                .addOptions(selectMenuOptions);
+
+            components.unshift(new ActionRowBuilder().addComponents(selectMenu));
+        }
+
+        let userstring = usersLeft.length == 0 ? `${Lang.string('texts.found-none')}` : '';
+        let shown = 0;
+        for (const userId of usersLeft) {
+            if (userstring.length + userId.length + 1 > MAX_USER_LIST_CHARS) break;
+            userstring += `${userId}\n`;
+            shown++;
+        }
+        if (shown < usersLeft.length) {
+            userstring += `... +${usersLeft.length - shown}`;
+        }
+
         new Embed()
             .setColor(COLOR.INFO)
             .addLangContext(Lang.embed('mongo-left-users', {
-                userstring: (usersLeft.length == 0 ? `${Lang.string('texts.found-none')}` : usersLeft.join("\n")),
+                userstring,
                 progressbar: progressBar(usersLeft.length, userIds.length) + ` [${usersLeft.length}|${userIds.length}]`
             }))
-            .setComponents((usersLeft.length !== 0 ? [rowWithSelectMenu] : [rowWithReloadButton]))
+            .setComponents(components)
             .interactionResponse(interaction);
     },
 

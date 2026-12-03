@@ -1,5 +1,5 @@
 const { LanguageHelper } = require('../interactions/language-helper');
-const { MongoUser, MongoUserConsts } = require('../mongo/MongoUser');
+const { MongoUser, MongoUserConsts, levelFromRawXp } = require('../mongo/MongoUser');
 const { Embed, COLOR, progressBar } = require('../models/Embed');
 const { levenshteinDistance } = require('../utils/helper');
 const Constants = require('../../data/constants');
@@ -21,7 +21,7 @@ const newPacket = (msg) => {
     }
 };
 
-const checkIfValid = async (msg) => {
+const checkIfValid = (msg) => {
     let inValid = false;
     let info = [];
     const userId = msg.author.id;
@@ -70,23 +70,27 @@ const updateMemberLevelRole = async (member, level) => {
     const targetRoleId = rolePaket.roleId;
     const allRankRoleIds = config.modules.messageStats.roles.map(r => r.roleId);
 
-    allRankRoleIds
-        .filter(rankRoleId => DC.memberHasRoleId(member, rankRoleId))
-        .map(roleIdToRemove => {
-            if (targetRoleId !== roleIdToRemove) return DC.memberRemoveRoleId(member, roleIdToRemove);
-        });
+    const rolesToRemove = allRankRoleIds
+        .filter(rankRoleId => rankRoleId !== targetRoleId && DC.memberHasRoleId(member, rankRoleId));
 
-    await DC.memberAddRoleId(member, targetRoleId);
+    await Promise.all(rolesToRemove.map(roleId => DC.memberRemoveRoleId(member, roleId)));
+
+    if (!DC.memberHasRoleId(member, targetRoleId)) {
+        await DC.memberAddRoleId(member, targetRoleId);
+    }
 };
 
 const channelRankUpdateMessage = async (client, user) => {
     const guild = await DC.guildById(config.server.id, client);
     const rankMember = await DC.memberById(await user.getId(), guild);
+    if (!rankMember) return;
 
     const { level, neededXp } = await user.getRank();
     const position = await user.getXpGlobalPosition();
 
-    updateMemberLevelRole(rankMember, level);
+    await updateMemberLevelRole(rankMember, level).catch(err => {
+        console.log(`[Stats::RankRole] Could not update level role for ${rankMember.id}: ${err?.message}`, Constants.CONSOLE.ERROR);
+    });
 
     const xp = 0;
 
@@ -94,7 +98,7 @@ const channelRankUpdateMessage = async (client, user) => {
         .setPackCommandPath('rank-updates')
         .buildPack()
 
-    new Embed()
+    await new Embed()
         .setColor(COLOR.INFO)
         .setPbThumbnail(rankMember)
         .addLangContext(Lang.embed('update-embed', {
@@ -108,75 +112,79 @@ const channelRankUpdateMessage = async (client, user) => {
         .responseToChannel(config.server.channels.rankupdates, client)
 };
 
-const saveMessageStats = async (msg, mongoUser) => {
-    const count = 1;
-    const words = msg.content.split(" ").length;
-    const chars = msg.content.length;
-
-    mongoUser.updateMessageStats(count, words, chars);
-};
-
-const saveUserXp = async (msg, mongoUser, client) => {
-    const maxLength = config.modules.messageStats.settings.maxLength;
-    const maxXp = config.modules.messageStats.settings.maxXp;
-    const xpPerChar = config.modules.messageStats.settings.xpPerChar;
+const calculateXp = (msg) => {
+    const { maxLength, maxXp, xpPerChar } = config.modules.messageStats.settings;
 
     const adjustedLength = Math.min(msg.content.length, maxLength);
 
-    let xp = Math.floor(adjustedLength * xpPerChar);
-
-    xp = Math.min(xp, maxXp);
+    let xp = Math.min(Math.floor(adjustedLength * xpPerChar), maxXp);
 
     if (xp == 0 && msg.content.length > 1) {
         xp = 1;
     }
 
-    console.log(`[Stats::UserXp] added ${xp} xp for ${msg.author.id}`, Constants.CONSOLE.GOOD);
+    return xp;
+};
 
-    await mongoUser.updateXpBy(xp);
-
-    if ((await mongoUser.getFlag(MongoUserConsts.FLAGS.EMOJI_INFO_FOR_MESSAGE_XP)) !== true) return;
+const showXpEmojis = async (msg, xp) => {
+    if (xp <= 0) return;
 
     console.log(`[Stats::DebugEmojis] show xp with emojis for ${msg.author.id}`, Constants.CONSOLE.GOOD);
 
-    if (xp > 0) {
-        const xpString = xp.toString();
-        const emojiMap = Constants.DISCORD.EMOJIS.NUMBERS;
+    const emojiMap = Constants.DISCORD.EMOJIS.NUMBERS;
 
-        const sequence = [...xpString]
-            .map(digit => emojiMap[digit])
-            .filter(emoji => emoji !== undefined);
+    const sequence = [...xp.toString()]
+        .map(digit => emojiMap[digit])
+        .filter(emoji => emoji !== undefined);
 
-        await DC.reactAndAutoRemove(
-            msg,
-            sequence,
-            config.modules.messageStats.debugEmojiInfoTime
-        );
+    await DC.reactAndAutoRemove(
+        msg,
+        sequence,
+        config.modules.messageStats.debugEmojiInfoTime
+    );
+};
+
+const handleMessage = async (msg, client) => {
+    const mongoUser = await new MongoUser().userById(msg.author.id);
+
+    const words = msg.content.split(" ").length;
+    const chars = msg.content.length;
+
+    if (checkIfValid(msg).inValid) {
+        await mongoUser.updateMessageStats(1, words, chars);
+        return;
+    }
+
+    const xp = calculateXp(msg);
+
+    const userDoc = await mongoUser.addMessageActivity({ count: 1, words, chars, xp });
+    if (!userDoc) return;
+
+    console.log(`[Stats::UserXp] added ${xp} xp for ${msg.author.id}`, Constants.CONSOLE.GOOD);
+
+    if (userDoc.flags?.[MongoUserConsts.FLAGS.EMOJI_INFO_FOR_MESSAGE_XP] === true) {
+        await showXpEmojis(msg, xp);
+    }
+
+    const previousLevel = levelFromRawXp(userDoc.rawxp - xp).level;
+    const newLevel = levelFromRawXp(userDoc.rawxp).level;
+
+    if (newLevel !== previousLevel) {
+        await channelRankUpdateMessage(client, mongoUser);
     }
 };
 
 const start = (client) => {
     client.on(Events.MessageCreate, async msg => {
-
         if (msg.author.bot == true) return;
         if (msg.author.system == true) return;
 
-        const mongoUser = await new MongoUser().userById(msg.author.id);
-
-        await saveMessageStats(msg, mongoUser);
-
-        if ((await checkIfValid(msg)).inValid) return;
-
-        const currentLevel = (await mongoUser.getRank()).level;
-
-        await saveUserXp(msg, mongoUser, client);
-
-        const newLevel = (await mongoUser.getRank()).level;
-
-        if (newLevel !== currentLevel) {
-            channelRankUpdateMessage(client, mongoUser);
+        try {
+            await handleMessage(msg, client);
+        } catch (err) {
+            console.log(`[Stats::Message] Error handling message from ${msg.author.id}: ${err?.message}`, Constants.CONSOLE.ERROR);
         }
-    })
+    });
 };
 
 module.exports = { start };
