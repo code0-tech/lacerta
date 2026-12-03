@@ -1099,18 +1099,166 @@
             "__type__": "collection",
             "thank-you": {
                 "__type__": "discordEmbed",
-                "title": "New Title",
-                "description": "New Description"
-            },
-            "github-stats": {
-                "__type__": "discordEmbed",
-                "title": "New Title",
-                "description": "New Description"
+                "title": "🎉 CodeZero Rewind {year}",
+                "description": "Thank you for being part of CodeZero this year! 💚\n\nOur community has grown to **{memberCount}** members, **{newMembers}** of you joined in {year}.\nHere is a look back at what we built and talked about together.\n\n-# Server created {serverCreated}",
+                "__variables__": {
+                    "year": {
+                        "description": "The review year",
+                        "mock": "2026"
+                    },
+                    "memberCount": {
+                        "description": "Current members without bots",
+                        "mock": "1.234"
+                    },
+                    "newMembers": {
+                        "description": "Members who joined this year and are still here",
+                        "mock": "321"
+                    },
+                    "serverCreated": {
+                        "description": "Server creation date as Discord timestamp",
+                        "mock": "<t:1700000000:D>"
+                    }
+                }
             },
             "discord-stats": {
                 "__type__": "discordEmbed",
-                "title": "New Title",
-                "description": "New Description"
+                "title": "💬 Discord in numbers",
+                "description": "**{totalMessages}** messages in **{textChannels}** text channels\n**{totalVoice}** spent together in **{voiceChannels}** voice channels\n\n### Top text channels\n{topTextChannels}\n### Top voice channels\n{topVoiceChannels}\n-# Channel stats count since tracking started.",
+                "__variables__": {
+                    "totalMessages": {
+                        "description": "Total messages in all channels",
+                        "mock": "48.213"
+                    },
+                    "textChannels": {
+                        "description": "Tracked text channels",
+                        "mock": "24"
+                    },
+                    "totalVoice": {
+                        "description": "Total voice time",
+                        "mock": "41d 7h 12m"
+                    },
+                    "voiceChannels": {
+                        "description": "Tracked voice channels",
+                        "mock": "6"
+                    },
+                    "topTextChannels": {
+                        "description": "Table of the top text channels",
+                        "mock": "`1  general   12.345`"
+                    },
+                    "topVoiceChannels": {
+                        "description": "Table of the top voice channels",
+                        "mock": "`1  Lounge  12d 4h 3m  9`"
+                    }
+                }
+            },
+            "community": {
+                "__type__": "discordEmbed",
+                "title": "🏆 Community highlights {year}",
+                "description": "The people who made this year special:\n\n### 💬 Most messages\n{topMessages}\n### 🔊 Most time in voice\n{topVoice}\n### ⭐ Most XP\n{topXp}\n### 📨 Most invites\n{topInvites}",
+                "__variables__": {
+                    "year": {
+                        "description": "The review year",
+                        "mock": "2026"
+                    },
+                    "topMessages": {
+                        "description": "Top 3 members by messages",
+                        "mock": "🥇 <@1> · **4.321 msgs**"
+                    },
+                    "topVoice": {
+                        "description": "Top 3 members by active voice time",
+                        "mock": "🥇 <@1> · **3d 2h 10m**"
+                    },
+                    "topXp": {
+                        "description": "Top 3 members by XP",
+                        "mock": "🥇 <@1> · **98.765 XP**"
+                    },
+                    "topInvites": {
+                        "description": "Top 3 members by real invites",
+                        "mock": "🥇 <@1> · **12 invites**"
+                    }
+                }
+            },
+            "github-stats": {
+                "__type__": "discordEmbed",
+                "title": "🛠️ {year} on GitHub",
+                "description": "**{totalCommits}** commits by **{contributors}** contributors across **{repos}** repositories.\n**{mergedPrs}** pull requests merged · **{openedPrs}** opened · **{openedIssues}** issues opened\n**+{additions}** / **-{deletions}** lines changed\n⭐ **{stars}** stars on our repositories · 🆕 **{newRepos}** new repositories in {year}\n\n### Top contributors\n{topContributors}\n### Most active repositories\n{topRepos}\n\n📅 Busiest month: **{busiestMonth}**\n-# {source}",
+                "__variables__": {
+                    "year": {
+                        "description": "The review year",
+                        "mock": "2026"
+                    },
+                    "totalCommits": {
+                        "description": "Commits this year",
+                        "mock": "5.432"
+                    },
+                    "contributors": {
+                        "description": "Different contributors",
+                        "mock": "14"
+                    },
+                    "repos": {
+                        "description": "Repositories with commits this year",
+                        "mock": "9"
+                    },
+                    "mergedPrs": {
+                        "description": "Pull requests merged this year",
+                        "mock": "3.767"
+                    },
+                    "openedPrs": {
+                        "description": "Pull requests opened this year",
+                        "mock": "4.102"
+                    },
+                    "openedIssues": {
+                        "description": "Issues opened this year",
+                        "mock": "812"
+                    },
+                    "stars": {
+                        "description": "Stars on all public repositories of the org",
+                        "mock": "321"
+                    },
+                    "newRepos": {
+                        "description": "Repositories created this year",
+                        "mock": "4"
+                    },
+                    "additions": {
+                        "description": "Lines added",
+                        "mock": "412k"
+                    },
+                    "deletions": {
+                        "description": "Lines removed",
+                        "mock": "198k"
+                    },
+                    "topContributors": {
+                        "description": "Top contributors list",
+                        "mock": "🥇 [Nicusch](https://github.com/Nicuschgifthub) · **1.234 commits**"
+                    },
+                    "topRepos": {
+                        "description": "Top repositories list",
+                        "mock": "🥇 [`sagittarius`](https://github.com/code0-tech/sagittarius) · **2.100 commits**"
+                    },
+                    "busiestMonth": {
+                        "description": "Month with the most commits",
+                        "mock": "March (812 commits)"
+                    },
+                    "source": {
+                        "description": "Where the data comes from",
+                        "mock": "Data: GitHub API, default branches, updated 2 minutes ago"
+                    }
+                }
+            },
+            "github-unavailable": {
+                "__type__": "discordEmbed",
+                "title": "🛠️ {year} on GitHub",
+                "description": "GitHub data could not be loaded right now.\n\n-# {error}\n-# Try again in a few minutes with `/embed-design refresh:true`.",
+                "__variables__": {
+                    "year": {
+                        "description": "The review year",
+                        "mock": "2026"
+                    },
+                    "error": {
+                        "description": "Error message from the GitHub request",
+                        "mock": "GitHub API rate limit reached, resets 14:05:00"
+                    }
+                }
             }
         }
     }

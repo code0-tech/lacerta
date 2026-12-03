@@ -1099,18 +1099,60 @@
             "__type__": "collection",
             "thank-you": {
                 "__type__": "discordEmbed",
-                "title": "Neuer Titel",
-                "description": "Neue Beschreibung"
+                "title": "🎉 CodeZero Rewind {year}",
+                "description": "Danke, dass du in diesem Jahr Teil von CodeZero warst! 💚\n\nUnsere Community ist auf **{memberCount}** Mitglieder gewachsen, **{newMembers}** von euch seid in {year} dazu gekommen.\nHier ein Rückblick auf das, was wir gemeinsam gebaut und besprochen haben.\n\n-# Server erstellt am {serverCreated}"
             },
             "github-stats": {
                 "__type__": "discordEmbed",
-                "title": "Neuer Titel",
-                "description": "Neue Beschreibung"
+                "title": "🛠️ {year} auf GitHub",
+                "description": "**{totalCommits}** Commits von **{contributors}** Contributors über **{repos}** Repositories.\n**{mergedPrs}** Pull Requests gemerged · **{openedPrs}** geöffnet · **{openedIssues}** Issues geöffnet\n**+{additions}** / **-{deletions}** Zeilen geändert\n⭐ **{stars}** Stars auf unseren Repositories · 🆕 **{newRepos}** neue Repositories in {year}\n\n### Top-Contributors\n{topContributors}\n### Aktivste Repositories\n{topRepos}\n\n📅 Beschäftigster Monat: **{busiestMonth}**\n-# {source}"
             },
             "discord-stats": {
                 "__type__": "discordEmbed",
-                "title": "Neuer Titel",
-                "description": "Neue Beschreibung"
+                "title": "💬 Discord in Zahlen",
+                "description": "**{totalMessages}** Nachrichten in **{textChannels}** Textkanälen\n**{totalVoice}** gemeinsam verbracht in **{voiceChannels}** Voicekanälen\n\n### Top-Textkanäle\n{topTextChannels}\n### Top-Voicekanäle\n{topVoiceChannels}\n-# Kanalstatistiken zählen seit Beginn des Trackings."
+            },
+            "community": {
+                "__type__": "discordEmbed",
+                "title": "🏆 Community-Highlights {year}",
+                "description": "Die Leute, die dieses Jahr besonders gemacht haben:\n\n### 💬 Meiste Nachrichten\n{topMessages}\n### 🔊 Meiste Zeit in Voice\n{topVoice}\n### ⭐ Meiste XP\n{topXp}\n### 📨 Meiste Invites\n{topInvites}",
+                "__variables__": {
+                    "year": {
+                        "description": "The review year",
+                        "mock": "2026"
+                    },
+                    "topMessages": {
+                        "description": "Top 3 members by messages",
+                        "mock": "🥇 <@1> · **4.321 msgs**"
+                    },
+                    "topVoice": {
+                        "description": "Top 3 members by active voice time",
+                        "mock": "🥇 <@1> · **3d 2h 10m**"
+                    },
+                    "topXp": {
+                        "description": "Top 3 members by XP",
+                        "mock": "🥇 <@1> · **98.765 XP**"
+                    },
+                    "topInvites": {
+                        "description": "Top 3 members by real invites",
+                        "mock": "🥇 <@1> · **12 invites**"
+                    }
+                }
+            },
+            "github-unavailable": {
+                "__type__": "discordEmbed",
+                "title": "🛠️ {year} auf GitHub",
+                "description": "GitHub-Daten konnten gerade nicht geladen werden.\n\n-# {error}\n-# Versuche es in ein paar Minuten mit `/embed-design refresh:true` erneut.",
+                "__variables__": {
+                    "year": {
+                        "description": "The review year",
+                        "mock": "2026"
+                    },
+                    "error": {
+                        "description": "Error message from the GitHub request",
+                        "mock": "GitHub API rate limit reached, resets 14:05:00"
+                    }
+                }
             }
         }
     }
