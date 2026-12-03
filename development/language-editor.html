@@ -230,6 +230,36 @@
         .toast.error { border-left-color: var(--error); }
 
         .empty-state { display: flex; height: 100%; justify-content: center; align-items: center; color: var(--text-muted); font-size: 0.9rem; text-align: center; flex-direction: column; gap: 10px; }
+        .tr-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+        .tr-toolbar .spacer { flex: 1; }
+        .tr-command-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+        .tr-command { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+        .tr-command:hover { border-color: var(--accent-blue); }
+        .tr-command-name { color: var(--text-bright); font-weight: 600; font-size: 0.9rem; }
+        .tr-progress { height: 5px; background: #3c3c3c; border-radius: 3px; overflow: hidden; }
+        .tr-progress > div { height: 100%; background: var(--accent-green); }
+        .tr-progress-text { font-size: 0.75rem; color: var(--text-muted); }
+        .tr-rows { display: flex; flex-direction: column; gap: 10px; }
+        .tr-row { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px 12px; }
+        .tr-row.previewing { border-color: var(--accent-blue); }
+        .tr-row-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; cursor: pointer; }
+        .tr-row-head input[type=checkbox] { width: auto; }
+        .tr-key { font-family: Consolas, monospace; font-size: 0.8rem; color: #8ab4f8; flex: 1; overflow-wrap: anywhere; }
+        .tr-status { font-size: 0.65rem; padding: 1px 6px; border-radius: 3px; text-transform: uppercase; font-weight: 700; }
+        .tr-status.missing { background: #5a1d1d; color: #ffb4b4; }
+        .tr-status.same { background: #4d3d00; color: #ffd75e; }
+        .tr-status.done { background: #1d4a2b; color: #8fe3a5; }
+        .tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .tr-col-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+        .tr-source { background: #252526; border-radius: 4px; padding: 6px 8px; font-size: 0.85rem; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 34px; }
+        .tr-grid textarea, .tr-suggestion textarea { width: 100%; min-height: 34px; resize: vertical; line-height: 1.4; }
+        .tr-suggestion { margin-top: 8px; padding: 8px; border-radius: 4px; background: rgba(0,122,204,0.12); border: 1px dashed var(--accent-blue); }
+        .tr-suggestion-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+        .tr-warning { color: var(--warn); font-size: 0.75rem; }
+        .tr-busy { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; background: rgba(0,122,204,0.12); border-radius: 6px; font-size: 0.85rem; }
+        .spinner { width: 14px; height: 14px; border: 2px solid #5a5a5a; border-top-color: var(--accent-blue); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
         kbd { background: #3c3c3c; border-radius: 3px; padding: 0 4px; font-size: 0.75rem; }
     </style>
 </head>
@@ -242,6 +272,7 @@
         <div class="controls">
             <label for="langSelect" style="font-size: 0.8rem;">Language:</label>
             <select id="langSelect"></select>
+            <button id="btnTranslate" class="btn-secondary">🌍 Translate</button>
             <button id="btnProblems" class="btn-secondary">Problems<span id="problemCount" class="badge-count zero">0</span></button>
             <button id="btnNew">+ New Entry</button>
             <button id="btnReload" class="btn-secondary">↻ Reload</button>
@@ -315,7 +346,19 @@
             filter: '',
             lastField: null,
             problems: [],
-            problemLevels: new Map()
+            problemLevels: new Map(),
+            ai: { enabled: false, model: '' },
+            translate: {
+                lang: null,
+                command: null,
+                busy: false,
+                progress: '',
+                controller: null,
+                suggestions: {},
+                warnings: {},
+                selected: new Set(),
+                previewKey: null
+            }
         };
 
         const $ = (id) => document.getElementById(id);
@@ -496,16 +539,10 @@
             state.loadErrors = data.errors || {};
             takeSnapshots();
 
-            const langSelect = $('langSelect');
-            langSelect.innerHTML = '';
-            for (const name of Object.keys(state.languages)) {
-                langSelect.append(h('option', { value: name, text: name.toUpperCase() }));
-            }
-
             if (!state.languages[state.currentLang]) {
                 state.currentLang = referenceLang() || '';
             }
-            langSelect.value = state.currentLang;
+            renderLanguageSelect();
 
             const errorBox = $('loadErrors');
             errorBox.innerHTML = '';
@@ -519,6 +556,15 @@
 
             refreshStatus();
             renderMain();
+        }
+
+        function renderLanguageSelect() {
+            const langSelect = $('langSelect');
+            langSelect.innerHTML = '';
+            for (const name of Object.keys(state.languages)) {
+                langSelect.append(h('option', { value: name, text: name.toUpperCase() }));
+            }
+            langSelect.value = state.currentLang;
         }
 
         function collectProblems() {
@@ -756,6 +802,7 @@
 
         function renderMain() {
             if (state.view === 'problems') renderProblems();
+            else if (state.view === 'translate') renderTranslate();
             else renderEditor();
             renderPreview();
             renderAvailableVariables();
@@ -1082,7 +1129,7 @@
             const container = $('availVarsList');
             container.innerHTML = '';
 
-            const item = state.selectedPath && lang() ? getAt(lang(), state.selectedPath) : undefined;
+            const item = previewItem();
             const globals = globalVariables();
             const locals = nodeVariables(item);
             const names = [...new Set([...Object.keys(locals), ...Object.keys(globals)])];
@@ -1201,12 +1248,18 @@
             );
         }
 
+        function previewItem() {
+            if (state.view === 'translate') return translatePreviewItem();
+            if (state.view !== 'entry' || !state.selectedPath || !lang()) return undefined;
+            return getAt(lang(), state.selectedPath);
+        }
+
         function renderPreview() {
             const container = $('discordPreview');
             container.innerHTML = '';
 
-            const item = state.selectedPath && lang() ? getAt(lang(), state.selectedPath) : undefined;
-            if (state.view !== 'entry' || item === undefined) {
+            const item = previewItem();
+            if (item === undefined) {
                 container.append(h('div', { class: 'empty-state', style: 'height: 120px;', text: 'Select an embed or string to render a preview' }));
                 return;
             }
@@ -1415,6 +1468,412 @@
             });
         }
 
+        function translationTargets() {
+            const ref = referenceLang();
+            return Object.keys(state.languages).filter(name => name !== ref);
+        }
+
+        function languageDisplayName(name) {
+            const meta = state.languages[name]?.meta;
+            return (typeof meta?.language === 'string' && meta.language) || name;
+        }
+
+        function translationCommands() {
+            const interaction = state.languages[referenceLang()]?.interaction;
+            if (!isPlainObject(interaction)) return [];
+            return Object.keys(interaction).filter(key => !key.startsWith('__') && isObject(interaction[key]));
+        }
+
+        function translatableRows(command) {
+            const ref = state.languages[referenceLang()];
+            const rows = [];
+            const walk = (obj, path) => {
+                for (const key of Object.keys(obj)) {
+                    if (key.startsWith('__')) continue;
+                    const entryPath = [...path, key];
+                    const value = obj[key];
+                    const type = getNodeType(value);
+                    const relative = entryPath.slice(2).join('.');
+                    if (type === 'collection' && isObject(value)) {
+                        walk(value, entryPath);
+                    } else if (typeof value === 'string') {
+                        if (value.trim()) rows.push({ key: relative, entryPath, field: null, source: value });
+                    } else if (isPlainObject(value)) {
+                        for (const field of ['title', 'description', 'string']) {
+                            if (typeof value[field] === 'string' && value[field].trim()) {
+                                rows.push({ key: `${relative}.${field}`, entryPath, field, source: value[field] });
+                            }
+                        }
+                    }
+                }
+            };
+            const node = getAt(ref, ['interaction', command]);
+            if (isObject(node)) walk(node, ['interaction', command]);
+            return rows;
+        }
+
+        function targetText(row, targetLang = state.translate.lang) {
+            const entry = getAt(state.languages[targetLang], row.entryPath);
+            if (row.field === null) {
+                if (typeof entry === 'string') return entry;
+                return isPlainObject(entry) && typeof entry.string === 'string' ? entry.string : undefined;
+            }
+            return isPlainObject(entry) && typeof entry[row.field] === 'string' ? entry[row.field] : undefined;
+        }
+
+        function rowStatus(row, targetLang = state.translate.lang) {
+            const text = targetText(row, targetLang);
+            if (text === undefined || !text.trim()) return 'missing';
+            if (text === row.source) return 'same';
+            return 'done';
+        }
+
+        function ensureTargetCommand(targetLang, command) {
+            const target = state.languages[targetLang];
+            const ref = state.languages[referenceLang()];
+            if (!isPlainObject(target.interaction)) {
+                target.interaction = isPlainObject(ref.interaction) && ref.interaction[TYPE_KEY] ? { [TYPE_KEY]: ref.interaction[TYPE_KEY] } : {};
+            }
+            if (target.interaction[command] === undefined) {
+                target.interaction[command] = clone(ref.interaction[command]);
+            }
+        }
+
+        function ensureTargetEntry(targetLang, entryPath) {
+            const target = state.languages[targetLang];
+            const ref = state.languages[referenceLang()];
+            for (let i = 3; i <= entryPath.length; i++) {
+                const partial = entryPath.slice(0, i);
+                if (getAt(target, partial) === undefined) {
+                    setAt(target, partial, clone(getAt(ref, partial)));
+                    return;
+                }
+            }
+        }
+
+        function writeTranslation(row, text, targetLang = state.translate.lang) {
+            const command = row.entryPath[1];
+            ensureTargetCommand(targetLang, command);
+            ensureTargetEntry(targetLang, row.entryPath);
+
+            const target = state.languages[targetLang];
+            const entry = getAt(target, row.entryPath);
+            if (row.field === null) {
+                if (isPlainObject(entry)) entry.string = text;
+                else setAt(target, row.entryPath, text);
+            } else if (isPlainObject(entry)) {
+                entry[row.field] = text;
+            }
+        }
+
+        function translatePreviewItem() {
+            const tr = state.translate;
+            if (!tr.command || !tr.previewKey || !tr.lang) return undefined;
+            const row = translatableRows(tr.command).find(r => r.key === tr.previewKey);
+            if (!row) return undefined;
+
+            const base = getAt(state.languages[tr.lang], row.entryPath) ?? getAt(state.languages[referenceLang()], row.entryPath);
+            if (base === undefined) return undefined;
+
+            let item = clone(base);
+            for (const other of translatableRows(tr.command)) {
+                if (pathId(other.entryPath) !== pathId(row.entryPath)) continue;
+                const suggestion = tr.suggestions[other.key];
+                if (suggestion === undefined) continue;
+                if (other.field === null) {
+                    if (isPlainObject(item)) item.string = suggestion;
+                    else item = suggestion;
+                } else if (isPlainObject(item)) {
+                    item[other.field] = suggestion;
+                }
+            }
+            return item;
+        }
+
+        function resetTranslationState() {
+            const tr = state.translate;
+            tr.controller?.abort();
+            tr.busy = false;
+            tr.progress = '';
+            tr.controller = null;
+            tr.suggestions = {};
+            tr.warnings = {};
+            tr.selected = new Set();
+            tr.previewKey = null;
+        }
+
+        function openTranslate() {
+            const targets = translationTargets();
+            if (!state.translate.lang || !targets.includes(state.translate.lang)) {
+                state.translate.lang = targets.includes('de') ? 'de' : (targets[0] || null);
+            }
+            state.view = 'translate';
+            renderMain();
+            renderTree();
+        }
+
+        function openCreateLanguageModal() {
+            const codeInput = h('input', { type: 'text', value: 'de', placeholder: 'de' });
+            const nameInput = h('input', { type: 'text', value: 'german', placeholder: 'german' });
+            const localeInput = h('input', { type: 'text', value: 'de-DE', placeholder: 'de-DE' });
+
+            openModal({
+                title: 'Create Language',
+                body: [
+                    h('div', { class: 'modal-message', text: 'The file name must match the language in config.json "languageRoles" (for example "de").' }),
+                    h('div', { class: 'form-group' }, h('label', { text: 'File / language code' }), codeInput),
+                    h('div', { class: 'form-group' }, h('label', { text: 'Language name (used for the AI prompt)' }), nameInput),
+                    h('div', { class: 'form-group' }, h('label', { text: 'Locale' }), localeInput)
+                ],
+                confirmText: 'Create',
+                onConfirm: () => {
+                    const code = codeInput.value.trim();
+                    if (!/^[a-zA-Z0-9_-]+$/.test(code)) return 'Use only letters, numbers, "-" and "_".';
+                    if (state.languages[code]) return `${code}.json already exists.`;
+                    if (state.loadErrors[code]) return `${code}.json exists but cannot be parsed.`;
+
+                    const ref = state.languages[referenceLang()] || {};
+                    const meta = clone(isPlainObject(ref.meta) ? ref.meta : {});
+                    meta.language = nameInput.value.trim() || code;
+                    meta.languageShort = code;
+                    meta.locale = localeInput.value.trim() || code;
+
+                    const data = { meta };
+                    for (const key of Object.keys(ref)) {
+                        if (key === 'meta') continue;
+                        data[key] = isPlainObject(ref[key]) && ref[key][TYPE_KEY] ? { [TYPE_KEY]: ref[key][TYPE_KEY] } : {};
+                    }
+
+                    state.languages[code] = data;
+                    state.translate.lang = code;
+                    resetTranslationState();
+                    renderLanguageSelect();
+                    refreshStatus();
+                    renderMain();
+                    toast(`${code}.json created. It is written to disk when you save.`, 'success', 4000);
+                }
+            });
+        }
+
+        async function runTranslation(mode) {
+            const tr = state.translate;
+            if (tr.busy || !tr.command || !tr.lang) return;
+
+            const rows = translatableRows(tr.command);
+            const pick = mode === 'all' ? rows : rows.filter(row => rowStatus(row) !== 'done');
+            if (pick.length === 0) {
+                toast('Everything in this command is already translated.');
+                return;
+            }
+
+            const batches = [];
+            for (let i = 0; i < pick.length; i += 40) batches.push(pick.slice(i, i + 40));
+
+            tr.busy = true;
+            tr.controller = new AbortController();
+            const command = tr.command;
+            const targetLang = tr.lang;
+            let translated = 0;
+
+            try {
+                for (let i = 0; i < batches.length; i++) {
+                    tr.progress = `Translating ${pick.length} text${pick.length === 1 ? '' : 's'} of /${command}${batches.length > 1 ? ` (part ${i + 1}/${batches.length})` : ''}…`;
+                    renderMain();
+
+                    const res = await fetch('/api/translate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: tr.controller.signal,
+                        body: JSON.stringify({
+                            targetLanguage: languageDisplayName(targetLang),
+                            command,
+                            entries: Object.fromEntries(batches[i].map(row => [row.key, row.source]))
+                        })
+                    });
+                    const result = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(result.error || `HTTP ${res.status}`);
+
+                    if (tr.command !== command || tr.lang !== targetLang) return;
+
+                    for (const [key, text] of Object.entries(result.translations || {})) {
+                        tr.suggestions[key] = text;
+                        tr.selected.add(key);
+                        translated++;
+                    }
+                    for (const [key, warning] of Object.entries(result.warnings || {})) {
+                        tr.warnings[key] = warning;
+                        if (warning.startsWith('Placeholders')) tr.selected.delete(key);
+                    }
+                }
+                if (!tr.previewKey) tr.previewKey = Object.keys(tr.suggestions)[0] || null;
+                toast(`Got ${translated} suggestion${translated === 1 ? '' : 's'}. Review them and click "Apply selected".`, 'success', 4000);
+            } catch (err) {
+                if (err.name === 'AbortError') toast('Translation cancelled.');
+                else toast(`Translation failed: ${err.message}`, 'error', 6000);
+            } finally {
+                tr.busy = false;
+                tr.progress = '';
+                tr.controller = null;
+                if (state.view === 'translate') renderMain();
+            }
+        }
+
+        function applySuggestions(keys) {
+            const tr = state.translate;
+            const rows = translatableRows(tr.command);
+            let applied = 0;
+            for (const row of rows) {
+                if (!keys.includes(row.key) || tr.suggestions[row.key] === undefined) continue;
+                writeTranslation(row, tr.suggestions[row.key]);
+                delete tr.suggestions[row.key];
+                delete tr.warnings[row.key];
+                tr.selected.delete(row.key);
+                applied++;
+            }
+            if (applied > 0) toast(`Applied ${applied} translation${applied === 1 ? '' : 's'} to ${tr.lang.toUpperCase()}. Save to write the file.`, 'success');
+            refreshStatus();
+            renderMain();
+        }
+
+        function commandProgress(command) {
+            const rows = translatableRows(command);
+            const done = rows.filter(row => rowStatus(row) === 'done').length;
+            const same = rows.filter(row => rowStatus(row) === 'same').length;
+            return { done, same, total: rows.length };
+        }
+
+        function renderTranslate() {
+            const pane = $('editorPane');
+            pane.innerHTML = '';
+            const tr = state.translate;
+            const ref = referenceLang();
+            const targets = translationTargets();
+
+            const langPicker = h('select', { onchange: (e) => { tr.lang = e.target.value; resetTranslationState(); renderMain(); } },
+                targets.map(name => h('option', { value: name, text: `${name.toUpperCase()} (${languageDisplayName(name)})` }))
+            );
+            if (tr.lang) langPicker.value = tr.lang;
+
+            pane.append(h('div', { class: 'section-title' },
+                h('span', { text: `AI Translation ${ref ? `from ${ref.toUpperCase()}` : ''}` }),
+                h('div', { class: 'button-row' },
+                    h('button', { class: 'btn-secondary', text: 'Close', onclick: () => { resetTranslationState(); state.view = 'entry'; renderMain(); renderTree(); } })
+                )
+            ));
+
+            if (!state.ai.enabled) {
+                pane.append(h('div', { class: 'banner', style: 'margin-bottom: 12px; border-radius: 4px;', text: 'AI is disabled: MXI_AI_TOKEN is missing in .env. Restart the editor after adding it.' }));
+            }
+
+            pane.append(h('div', { class: 'tr-toolbar' },
+                h('span', { class: 'muted', text: 'Target language:' }),
+                targets.length > 0 ? langPicker : h('span', { class: 'muted', text: 'none yet' }),
+                h('button', { class: 'btn-secondary', text: '+ Create language', onclick: openCreateLanguageModal }),
+                h('span', { class: 'spacer' }),
+                state.ai.model ? h('span', { class: 'muted', text: `Model: ${state.ai.model}` }) : null
+            ));
+
+            if (!tr.lang) {
+                pane.append(h('div', { class: 'empty-state', style: 'height: 200px;', text: 'Create a target language (for example "de") to start translating.' }));
+                return;
+            }
+
+            if (!tr.command) {
+                const commands = translationCommands();
+                pane.append(h('div', { class: 'muted', style: 'margin-bottom: 10px;', text: `Pick a command to translate into ${languageDisplayName(tr.lang)}. One command is sent to the AI at a time.` }));
+                pane.append(h('div', { class: 'tr-command-grid' }, commands.map(command => {
+                    const { done, same, total } = commandProgress(command);
+                    const percent = total ? Math.round(done / total * 100) : 100;
+                    return h('div', { class: 'tr-command', onclick: () => { resetTranslationState(); tr.command = command; renderMain(); } },
+                        h('span', { class: 'tr-command-name', text: `/${command}` }),
+                        h('div', { class: 'tr-progress' }, h('div', { style: `width: ${percent}%` })),
+                        h('span', { class: 'tr-progress-text', text: total ? `${done} / ${total} translated${same ? ` · ${same} same as ${(ref || '').toUpperCase()}` : ''}` : 'no texts' })
+                    );
+                })));
+                return;
+            }
+
+            const rows = translatableRows(tr.command);
+            const open = rows.filter(row => rowStatus(row) !== 'done').length;
+            const suggestionKeys = Object.keys(tr.suggestions);
+            const selectedKeys = suggestionKeys.filter(key => tr.selected.has(key));
+
+            pane.append(h('div', { class: 'tr-toolbar' },
+                h('button', { class: 'btn-secondary', text: '← All commands', disabled: tr.busy, onclick: () => { resetTranslationState(); tr.command = null; renderMain(); } }),
+                h('span', { class: 'tr-command-name', style: 'color: var(--text-bright); font-weight: 600;', text: `/${tr.command} → ${tr.lang.toUpperCase()}` }),
+                h('span', { class: 'spacer' }),
+                tr.busy
+                    ? h('button', { class: 'btn-danger', text: 'Cancel', onclick: () => tr.controller?.abort() })
+                    : [
+                        h('button', { text: `✨ Translate open (${open})`, disabled: !state.ai.enabled || open === 0, onclick: () => runTranslation('open') }),
+                        h('button', { class: 'btn-secondary', text: 'Re-translate all', disabled: !state.ai.enabled || rows.length === 0, onclick: () => runTranslation('all') })
+                    ],
+                suggestionKeys.length > 0 && !tr.busy ? h('button', { class: 'btn-save', text: `Apply selected (${selectedKeys.length})`, disabled: selectedKeys.length === 0, onclick: () => applySuggestions(selectedKeys) }) : null
+            ));
+
+            if (tr.busy) {
+                pane.append(h('div', { class: 'tr-busy' }, h('div', { class: 'spinner' }), h('span', { text: tr.progress || 'Translating…' })));
+            }
+
+            if (rows.length === 0) {
+                pane.append(h('div', { class: 'empty-state', style: 'height: 160px;', text: 'This command has no texts.' }));
+                return;
+            }
+
+            pane.append(h('div', { class: 'tr-rows' }, rows.map(row => {
+                const status = rowStatus(row);
+                const suggestion = tr.suggestions[row.key];
+                const warning = tr.warnings[row.key];
+                const current = targetText(row) ?? '';
+
+                const currentArea = h('textarea', {
+                    value: current,
+                    placeholder: 'Not translated yet',
+                    onfocus: () => { tr.previewKey = row.key; renderPreview(); },
+                    onchange: (e) => {
+                        writeTranslation(row, e.target.value);
+                        refreshStatus();
+                        renderMain();
+                    }
+                });
+
+                const suggestionBox = suggestion === undefined ? null : h('div', { class: 'tr-suggestion' },
+                    h('div', { class: 'tr-suggestion-head' },
+                        h('input', {
+                            type: 'checkbox',
+                            checked: tr.selected.has(row.key),
+                            style: 'width: auto;',
+                            onchange: (e) => { if (e.target.checked) tr.selected.add(row.key); else tr.selected.delete(row.key); renderMain(); }
+                        }),
+                        h('span', { class: 'tr-col-label', style: 'margin: 0; flex: 1;', text: 'AI suggestion' }),
+                        h('button', { class: 'btn-small', text: 'Use', onclick: () => applySuggestions([row.key]) }),
+                        h('button', { class: 'btn-secondary btn-small', text: 'Discard', onclick: () => { delete tr.suggestions[row.key]; delete tr.warnings[row.key]; tr.selected.delete(row.key); renderMain(); } })
+                    ),
+                    h('textarea', {
+                        value: suggestion,
+                        onfocus: () => { tr.previewKey = row.key; renderPreview(); },
+                        oninput: (e) => { tr.suggestions[row.key] = e.target.value; tr.previewKey = row.key; renderPreview(); }
+                    }),
+                    warning ? h('div', { class: 'tr-warning', text: `⚠ ${warning}` }) : null
+                );
+
+                const card = h('div', { class: `tr-row${tr.previewKey === row.key ? ' previewing' : ''}` },
+                    h('div', { class: 'tr-row-head', title: 'Show in preview', onclick: () => { tr.previewKey = row.key; renderMain(); } },
+                        h('span', { class: 'tr-key', text: row.key }),
+                        h('span', { class: `tr-status ${status}`, text: status === 'same' ? 'same as EN' : status })
+                    ),
+                    h('div', { class: 'tr-grid' },
+                        h('div', null, h('div', { class: 'tr-col-label', text: (ref || '').toUpperCase() }), h('div', { class: 'tr-source', text: row.source })),
+                        h('div', null, h('div', { class: 'tr-col-label', text: tr.lang.toUpperCase() }), currentArea)
+                    ),
+                    suggestionBox
+                );
+
+                requestAnimationFrame(() => card.querySelectorAll('textarea').forEach(autoGrow));
+                return card;
+            })));
+        }
+
         async function saveAll() {
             const dirty = Object.keys(state.languages).filter(isDirty);
             if (dirty.length === 0) {
@@ -1480,6 +1939,16 @@
         $('btnNew').addEventListener('click', () => openNewEntryModal());
         $('btnSave').addEventListener('click', saveAll);
         $('btnReload').addEventListener('click', reloadFromDisk);
+        $('btnTranslate').addEventListener('click', () => {
+            if (state.view === 'translate') {
+                resetTranslationState();
+                state.view = 'entry';
+                renderMain();
+                renderTree();
+            } else {
+                openTranslate();
+            }
+        });
         $('btnProblems').addEventListener('click', () => {
             state.view = state.view === 'problems' ? 'entry' : 'problems';
             collectProblems();
@@ -1525,6 +1994,11 @@
                 e.returnValue = '';
             }
         });
+
+        fetch('/api/ai', { cache: 'no-store' })
+            .then(res => res.json())
+            .then(ai => { state.ai = { enabled: !!ai.enabled, model: ai.model || '' }; if (state.view === 'translate') renderMain(); })
+            .catch(() => {});
 
         fetchLanguages().catch(err => {
             $('editorPane').innerHTML = '';
