@@ -1,30 +1,33 @@
 const AsyncManager = require('../singleton/AsyncManager');
 const Constants = require('../../data/constants');
 const config = require('./../../config.json');
-const fetch = require('node-fetch');
 
-const getToken = (code) => {
-  return new Promise((resolve) => {
-    const params = new URLSearchParams({
-      client_id: process.env.GITHUB_CLIENT_ID,
-      client_secret: process.env.GITHUB_CLIENT_SECRET,
-      code: code,
-    });
+const REQUEST_TIMEOUT_MS = 15_000;
 
-    fetch(Constants.GIT.URL.ACCESS_TOKEN, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Accept': 'application/json',
-      },
-      body: params,
-    })
-      .then(response => response.json())
-      .then(data => {
-        resolve(data.access_token)
-      })
-      .catch(error => console.error('Error:', error));
-  })
+const getToken = async (code) => {
+  const params = new URLSearchParams({
+    client_id: process.env.GITHUB_CLIENT_ID,
+    client_secret: process.env.GITHUB_CLIENT_SECRET,
+    code: code,
+  });
+
+  const response = await fetch(Constants.GIT.URL.ACCESS_TOKEN, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Accept': 'application/json',
+    },
+    body: params,
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+
+  const data = await response.json();
+
+  if (!data.access_token) {
+    throw new Error(`GitHub token exchange failed: ${data.error || response.status}`);
+  }
+
+  return data.access_token;
 };
 
 const getGithubUserInfo = async (token) => {
@@ -63,13 +66,20 @@ const getGithubUserInfo = async (token) => {
     Authorization: `Bearer ${token}`,
   };
 
-  return fetch(Constants.GIT.URL.GRAPHQL, {
+  const response = await fetch(Constants.GIT.URL.GRAPHQL, {
     method: 'POST',
     headers,
     body: JSON.stringify({ query }),
-  })
-    .then(response => response.json())
-    .catch(error => console.error('Error:', error));
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || result.errors || !result.data?.viewer) {
+    throw new Error(`GitHub GraphQL request failed: ${result.errors?.[0]?.message || result.message || response.status}`);
+  }
+
+  return result;
 };
 
 const calculateTotalCounts = (contributions) => {
@@ -115,18 +125,21 @@ const filterCommits = (data) => {
   };
 };
 
-const checkOpenContributor = async (data, code, client) => {
+const checkOpenContributor = async (data, code) => {
+  try {
+    const token = await getToken(code);
+    const graphQlInfo = await getGithubUserInfo(token);
 
-  const token = await getToken(code);
+    const resolvePacket = {
+      name: graphQlInfo.data.viewer.login,
+      github: filterCommits(graphQlInfo.data.viewer.contributionsCollection)
+    };
 
-  const graphQlInfo = await getGithubUserInfo(token);
-
-  const resolvePacket = {
-    name: graphQlInfo.data.viewer.login,
-    github: filterCommits(graphQlInfo.data.viewer.contributionsCollection)
+    AsyncManager.resolveAction(data.awaitCodeId, resolvePacket);
+  } catch (err) {
+    console.log(`[OAuth::GitHub] Open contributor check failed: ${err?.message}`, Constants.CONSOLE.ERROR);
+    AsyncManager.resolveAction(data.awaitCodeId, { error: true });
   }
-
-  AsyncManager.resolveAction(data.awaitCodeId, resolvePacket);
 };
 
 module.exports = { checkOpenContributor };
