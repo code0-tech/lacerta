@@ -69,6 +69,8 @@ const start = async (args = {}) => {
 
         require('./src/dc-guild/git-rank').setup(client);
 
+        require('./src/dc-guild/year-review').setup(client);
+
         require('./src/dc-guild/event-prereminder').setupEventMessages(client);
 
         require('./src/start-up/mongodb-temp-table-helper').start();
