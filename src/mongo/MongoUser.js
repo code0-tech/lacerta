@@ -2,6 +2,53 @@ const { Mongo, ENUMS } = require('../models/Mongo');
 const Constants = require('../../data/constants');
 const MongoDb = new Mongo();
 
+const DUPLICATE_KEY_ERROR = 11000;
+
+const defaultUserDocument = () => ({
+    rawxp: 0,
+    flags: {},
+    stats: {
+        messages: {
+            words: 0,
+            chars: 0,
+            count: 0
+        },
+        voice: {
+            _totalCalculated: 0, // totalValue for optimized database indexing/searching
+            activeTime: 0,
+            joinCount: 0,
+            channelSwitches: 0,
+            selfMuteTime: 0,
+            selfDeafTime: 0,
+            streamingTime: 0
+        },
+        invites: {
+            total: 0,
+            real: 0,
+            usersInvited: []
+        }
+    },
+    commandUsage: {}
+});
+
+const levelFromRawXp = (rawXp) => {
+    const levelToXp = (x) => 30 * Math.pow(x, 2);
+
+    let level = -1;
+    let requiredXP = 0;
+    let previousLevelXP = 0;
+
+    while (rawXp >= requiredXP) {
+        level++;
+        previousLevelXP = requiredXP;
+        requiredXP = levelToXp(level);
+    }
+
+    return {
+        level: level - 1, neededXp: requiredXP - previousLevelXP, xp: rawXp - previousLevelXP
+    };
+};
+
 class MongoUser {
 
     constructor() {
@@ -22,11 +69,19 @@ class MongoUser {
      * Create new User in Db if not present.
      */
     async _loadUser() {
-        const userData = await MongoDb.find(ENUMS.DCB.USERS, { id: this._userId });
+        try {
+            const result = await MongoDb.update(
+                ENUMS.DCB.USERS,
+                { id: this._userId },
+                { $setOnInsert: defaultUserDocument() },
+                { upsert: true }
+            );
 
-        if (userData[0] == undefined) {
-            console.log('[MongoDB::Users] User not found creating entries', Constants.CONSOLE.INFO);
-            await this._createNewUser();
+            if (result.upsertedCount > 0) {
+                console.log(`[MongoDB::Users] User ${this._userId} not found, created entry`, Constants.CONSOLE.INFO);
+            }
+        } catch (err) {
+            if (err?.code !== DUPLICATE_KEY_ERROR) throw err;
         }
     }
 
@@ -34,45 +89,7 @@ class MongoUser {
      * get User Packet
      */
     async _getUser() {
-        const userData = await MongoDb.find(ENUMS.DCB.USERS, { id: this._userId });
-        return userData[0];
-    }
-
-    /**
-     * setup new User
-     */
-    async _createNewUser() {
-        const userDocument = {
-            id: this._userId,
-            rawxp: 0,
-            flags: {},
-            stats: {
-                messages: {
-                    words: 0,
-                    chars: 0,
-                    count: 0
-                },
-                voice: {
-                    _totalCalculated: 0, // totalValue for optimized database indexing/searching
-                    activeTime: 0,
-                    joinCount: 0,
-                    channelSwitches: 0,
-                    selfMuteTime: 0,
-                    selfDeafTime: 0,
-                    streamingTime: 0
-                },
-                invites: {
-                    total: 0,
-                    real: 0,
-                    usersInvited: []
-                }
-            },
-            commandUsage: {}
-        };
-
-        const mongoRes = await MongoDb.insertOne(ENUMS.DCB.USERS, userDocument);
-
-        return mongoRes;
+        return await MongoDb.findOne(ENUMS.DCB.USERS, { id: this._userId });
     }
 
     /**
@@ -81,16 +98,9 @@ class MongoUser {
     async getXpGlobalPosition() {
         const user = await this._getUser();
 
-        const input = [
-            { $match: { rawxp: { $gt: user.rawxp } } },
-            { $group: { _id: null, count: { $sum: 1 } } }
-        ]
+        const higherRanked = await MongoDb.countDocuments(ENUMS.DCB.USERS, { rawxp: { $gt: user?.rawxp ?? 0 } });
 
-        const result = await MongoDb.aggregate(ENUMS.DCB.USERS, input);
-
-        const position = result.length > 0 ? result[0].count + 1 : 1;
-
-        return position;
+        return higherRanked + 1;
     }
 
     /**
@@ -105,24 +115,7 @@ class MongoUser {
      * get Level and Xp by raw Xp
      */
     async _getLvlAndXpByRawXp(rawXp) {
-
-        const levelToXp = (x) => {
-            return 30 * Math.pow(x, 2);
-        }
-
-        let level = -1;
-        let requiredXP = 0;
-        let previousLevelXP = 0;
-
-        while (rawXp >= requiredXP) {
-            level++;
-            previousLevelXP = requiredXP;
-            requiredXP = levelToXp(level);
-        }
-
-        return {
-            level: level - 1, neededXp: requiredXP - previousLevelXP, xp: rawXp - previousLevelXP
-        }
+        return levelFromRawXp(rawXp);
     }
 
     /**
@@ -151,7 +144,7 @@ class MongoUser {
      */
     async getRank() {
         const user = await this._getUser();
-        return await this._getLvlAndXpByRawXp(user.rawxp);
+        return levelFromRawXp(user?.rawxp ?? 0);
     }
 
     /**
@@ -185,6 +178,22 @@ class MongoUser {
                 }
             }
         )
+    }
+
+    async addMessageActivity({ count = 1, words = 0, chars = 0, xp = 0 } = {}) {
+        return await MongoDb.findOneAndUpdate(
+            ENUMS.DCB.USERS,
+            { id: this._userId },
+            {
+                $inc: {
+                    'stats.messages.count': count,
+                    'stats.messages.words': words,
+                    'stats.messages.chars': chars,
+                    rawxp: xp
+                }
+            },
+            { returnDocument: 'after' }
+        );
     }
 
     /**
@@ -347,4 +356,4 @@ class MongoUserConsts {
     }
 };
 
-module.exports = { MongoUser, MongoUserConsts };
+module.exports = { MongoUser, MongoUserConsts, levelFromRawXp };
