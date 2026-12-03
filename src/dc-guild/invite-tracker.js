@@ -6,8 +6,6 @@ const DC = require('../singleton/DC');
 
 const giftConfig = config.modules.invites.actions.gift;
 
-// How long a deleted invite is remembered, so a join that used up a max-uses
-// invite (Discord deletes it, often before guildMemberAdd arrives) can still be credited.
 const RECENTLY_DELETED_TTL_MS = 30_000;
 
 /** guildId => Collection<code, { uses, maxUses, inviterId }> */
